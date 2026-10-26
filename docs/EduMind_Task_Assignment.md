@@ -2,7 +2,7 @@
 
 **Draft 0.1 · 26 October 2026 · Owner: Laith Aldarawsheh**
 
-> **Takeaway:** Hamza and Tamer get 10 tasks each: 7 Beginner and 3 Medium, with no Lead tasks. Laith keeps the 18 hard tasks that tie the app together. Each member owns one clear part of the app, so everyone has something real to explain in the defense.
+> **Takeaway:** Tamer and Hamza get 10 tasks each: 7 Beginner and 3 Medium, with no Lead tasks. Laith keeps the 18 hard tasks that tie the app together. Each member owns one clear part of the app, so everyone has something real to explain in the defense.
 
 Task details (prompts, checks, Git commands) are in [`EduMind_Task_Plan.md`](EduMind_Task_Plan.md). This file only says **who** does **what** and **when**.
 
@@ -12,15 +12,15 @@ Task details (prompts, checks, Git commands) are in [`EduMind_Task_Plan.md`](Edu
 
 | Member | Owns | Story for the defense |
 | --- | --- | --- |
-| **Hamza** | Track B: data and accounts, plus look and feel and report figures | "I built how EduMind stores students, notebooks, files, chats, summaries and quizzes, and how sign-up and login work." |
-| **Tamer** | The first half of the AI pipeline (PDF → chunks → embeddings) and the simpler screens | "I built how EduMind reads a PDF, cuts it into passages and turns them into meaning vectors, plus the login, notebooks and summary screens." |
+| **Tamer** | Track B: data and accounts, plus look and feel and report figures | "I built how EduMind stores students, notebooks, files, chats, summaries and quizzes, and how sign-up and login work." |
+| **Hamza** | The first half of the AI pipeline (PDF → chunks → embeddings) and the simpler screens | "I built how EduMind reads a PDF, cuts it into passages and turns them into meaning vectors, plus the login, notebooks and summary screens." |
 | **Laith** | Everything Lead-level: Claude connection, FAISS, indexer, retrieval, cited answers, summarizer, quiz generator, chat/sources/quiz screens, error-proofing, privacy test, evaluation runner, report outline, release | Ties all the parts together and reviews every Pull Request. |
 
 Each person mostly works in their own folders, so two people rarely edit the same file at the same time.
 
 ---
 
-## 2. Hamza — 10 tasks + setup (7 Beginner, 3 Medium)
+## 2. Tamer — 10 tasks + setup (7 Beginner, 3 Medium)
 
 | Week | ID | Task | Level | Waits for |
 | --- | --- | --- | --- | --- |
@@ -40,7 +40,7 @@ That's 11 rows because T-04 is the setup task every member does. Shared tasks ar
 
 ---
 
-## 3. Tamer — 10 tasks + setup (7 Beginner, 3 Medium)
+## 3. Hamza — 10 tasks + setup (7 Beginner, 3 Medium)
 
 | Week | ID | Task | Level | Waits for |
 | --- | --- | --- | --- | --- |
@@ -49,10 +49,10 @@ That's 11 rows because T-04 is the setup task every member does. Shared tasks ar
 | W1 | T-09 | Read text from a PDF, page by page | Beginner | T-03 |
 | W2 | T-10 | Split pages into chunks | Beginner | T-09 |
 | W2 | T-11 | Turn text into embeddings ⚠️ **Laith's T-17 waits for this** | Medium | T-02 ✅ |
-| W2 | T-14 | Login and sign-up screen | Beginner | T-08 (Hamza), T-13 (Laith) |
+| W2 | T-14 | Login and sign-up screen | Beginner | T-08 (Tamer), T-13 (Laith) |
 | W3 | T-20 | Notebook three-panel layout | Beginner | T-13 (Laith) |
 | W3 | T-19 | Notebooks screen | Beginner | T-14, T-18 (Laith) |
-| W5 | T-29 | Summary screen | Medium | T-25, T-27 (Laith), T-26 (Hamza) |
+| W5 | T-29 | Summary screen | Medium | T-25, T-27 (Laith), T-26 (Tamer) |
 | W6 | T-32 | Choose which sources to use | Medium | T-21 (Laith) |
 | W6 | T-33 | Clear chat history | Beginner | T-31 (Laith) |
 
@@ -65,8 +65,8 @@ That's 11 rows because T-04 is the setup task every member does. Shared tasks ar
 | Week | ID | Task | Split |
 | --- | --- | --- | --- |
 | W4 – W5 | T-37 | Evaluation question set (no coding) | Each member takes **one PDF** and writes about 17 questions by hand. Laith merges the three sheets into the final 50. |
-| W7 | T-39 | Run Sonnet vs Opus and grade answers | Laith runs it. **Hamza grades file A, Tamer grades file B.** |
-| W5 – W8 | T-42 | Write report chapters | One chapter each at least. Owners are set in T-41's outline. Hamza's should cover the database and accounts; Tamer's should cover PDF reading, chunking and embeddings. |
+| W7 | T-39 | Run Sonnet vs Opus and grade answers | Laith runs it. **Tamer grades file A, Hamza grades file B.** |
+| W5 – W8 | T-42 | Write report chapters | One chapter each at least. Owners are set in T-41's outline. Tamer's should cover the database and accounts; Hamza's should cover PDF reading, chunking and embeddings. |
 | W8 | T-45 | Demo script and rehearsal | Each person presents the part they built. |
 
 ---
@@ -75,8 +75,8 @@ That's 11 rows because T-04 is the setup task every member does. Shared tasks ar
 
 | Week | Tasks |
 | --- | --- |
-| W1 | ~~T-01~~ ✅, ~~T-02~~ ✅, **T-05** Database tables (do it early: it unblocks Hamza's T-07 and T-15) |
-| W2 | T-12 Connect to Claude, T-13 App shell (unblocks Tamer's T-14 and T-20, and Hamza's T-35) |
+| W1 | ~~T-01~~ ✅, ~~T-02~~ ✅, **T-05** Database tables (do it early: it unblocks Tamer's T-07 and T-15) |
+| W2 | T-12 Connect to Claude, T-13 App shell (unblocks Hamza's T-14 and T-20, and Tamer's T-35) |
 | W3 | T-17 FAISS, T-18 Indexer, T-21 Sources panel |
 | W4 | T-22 Retriever, T-23 Answers with citations, T-25 Chat panel |
 | W5 | T-27 Summarizer, T-28 Quiz generator, T-30 Quiz screen, T-41 Report outline |
@@ -88,7 +88,7 @@ That's 11 rows because T-04 is the setup task every member does. Shared tasks ar
 
 ## 6. Week-by-week view
 
-| Week | Hamza | Tamer | Laith |
+| Week | Tamer | Hamza | Laith |
 | --- | --- | --- | --- |
 | **W1** Oct 26 – Nov 1 | T-04, T-06 | T-04, **T-03**, T-09 | **T-05** |
 | **W2** Nov 2 – 8 | T-07, T-08, T-15 | T-10, **T-11**, T-14 | T-12, T-13 |
