@@ -1,0 +1,78 @@
+"""The one place EduMind talks to Claude. Everything that needs AI calls ask_llm()."""
+
+import sys
+from functools import lru_cache
+
+import anthropic
+
+from edumind import config
+from edumind.errors import EduMindError, log_info
+from edumind.models import LLMResponse
+
+# If Claude's safety checks decline a request, the API retries it on a fallback model.
+FALLBACK_BETA = "server-side-fallback-2026-07-01"
+
+
+@lru_cache(maxsize=1)
+def _get_client() -> anthropic.Anthropic:
+    """Create the Claude client once, using the API key from .env."""
+    return anthropic.Anthropic(api_key=config.get_api_key())
+
+
+def ask_llm(
+    system: str,
+    messages: list[dict],
+    max_tokens: int | None = None,
+    model: str | None = None,
+) -> LLMResponse:
+    """Send one request to Claude and return its text and token counts."""
+    model = model or config.llm_model()
+    max_tokens = max_tokens or config.LLM_MAX_TOKENS
+    client = _get_client()
+    try:
+        response = client.beta.messages.create(
+            model=model,
+            max_tokens=max_tokens,
+            system=system,
+            messages=messages,
+            output_config={"effort": config.LLM_EFFORT},
+            betas=[FALLBACK_BETA],
+            fallbacks="default",
+        )
+    except (anthropic.AuthenticationError, anthropic.PermissionDeniedError) as exc:
+        raise EduMindError(
+            "The Claude API key is missing or invalid. Check your .env file.", "llm"
+        ) from exc
+    except anthropic.RateLimitError as exc:
+        raise EduMindError(
+            "Claude is busy right now (rate limit). Wait a minute and try again.", "llm"
+        ) from exc
+    except anthropic.APIConnectionError as exc:  # also covers timeouts
+        raise EduMindError("Can't reach Claude. Check your internet connection.", "llm") from exc
+    except anthropic.APIStatusError as exc:
+        raise EduMindError(
+            f"Claude returned an error (status {exc.status_code}). Try again.", "llm"
+        ) from exc
+
+    if response.stop_reason == "refusal":
+        raise EduMindError("Claude declined to answer this request. Try rephrasing it.", "llm")
+
+    text = "".join(block.text for block in response.content if block.type == "text").strip()
+    if not text:
+        raise EduMindError("Claude returned an empty answer. Try again.", "llm")
+
+    input_tokens = response.usage.input_tokens
+    output_tokens = response.usage.output_tokens
+    log_info("llm", f"model={model} in={input_tokens} out={output_tokens}")
+    return LLMResponse(text, input_tokens, output_tokens, model)
+
+
+if __name__ == "__main__":
+    prompt = sys.argv[1] if len(sys.argv) > 1 else "Reply with exactly the word OK."
+    try:
+        reply = ask_llm("You are a helpful assistant.", [{"role": "user", "content": prompt}])
+    except EduMindError:
+        sys.exit(1)  # the error line was already printed
+    print(reply.text)
+    print(f"model: {reply.model}")
+    print(f"tokens: in={reply.input_tokens} out={reply.output_tokens}")

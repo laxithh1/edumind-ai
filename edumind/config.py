@@ -63,6 +63,9 @@ def llm_model() -> str:
 
 
 LLM_MAX_TOKENS = 1500
+# How hard Claude thinks before answering: "low" | "medium" | "high". Thinking uses output
+# tokens, so a low effort keeps answers fast, cheap and inside LLM_MAX_TOKENS.
+LLM_EFFORT = "low"
 SUMMARY_DIRECT_LIMIT_CHARS = 120_000
 QUIZ_SIZES = (5, 10, 15)
 QUIZ_MAX_CHUNKS = 30
