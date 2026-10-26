@@ -1,121 +1,167 @@
 # EduMind AI — Task Assignment
 
-**Draft 0.1 · 26 October 2026 · Owner: Laith Aldarawsheh**
+**Draft 0.2 · 26 October 2026 · Owner: Laith Aldarawsheh**
 
-> **Takeaway:** Tamer and Hamza get 10 tasks each: 7 Beginner and 3 Medium, with no Lead tasks. Laith keeps the 18 hard tasks that tie the app together. Each member owns one clear part of the app, so everyone has something real to explain in the defense.
-
-Task details (prompts, checks, Git commands) are in [`EduMind_Task_Plan.md`](EduMind_Task_Plan.md). This file only says **who** does **what** and **when**.
+The work is split into **4 sprints of 2 weeks**. Each person has their own section below with their tasks for each sprint. The prompt, checks and Git commands for every task are in [`EduMind_Task_Plan.md`](EduMind_Task_Plan.md): find your task by its number (for example **T-09**).
 
 ---
 
-## 1. Who owns what
+## How sprints work
 
-| Member | Owns | Story for the defense |
+| Sprint | Dates | Goal at the end of the sprint |
 | --- | --- | --- |
-| **Tamer** | Track B: data and accounts, plus look and feel and report figures | "I built how EduMind stores students, notebooks, files, chats, summaries and quizzes, and how sign-up and login work." |
-| **Hamza** | The first half of the AI pipeline (PDF → chunks → embeddings) and the simpler screens | "I built how EduMind reads a PDF, cuts it into passages and turns them into meaning vectors, plus the login, notebooks and summary screens." |
-| **Laith** | Everything Lead-level: Claude connection, FAISS, indexer, retrieval, cited answers, summarizer, quiz generator, chat/sources/quiz screens, error-proofing, privacy test, evaluation runner, report outline, release | Ties all the parts together and reviews every Pull Request. |
+| **Sprint 1** | Oct 26 – Nov 8 | Repo ready, test PDFs exist, a student can sign up and log in |
+| **Sprint 2** | Nov 9 – Nov 22 | Upload a PDF, ask a question, get an answer with a page citation |
+| **Sprint 3** | Nov 23 – Dec 6 | Summaries, quizzes and every other feature working. **Feature freeze on Dec 6** |
+| **Sprint 4** | Dec 7 – deadline (about Dec 18) | Evaluation results, final report, demo rehearsed, v1.0 released |
 
-Each person mostly works in their own folders, so two people rarely edit the same file at the same time.
+**We move through the sprints together.**
 
----
-
-## 2. Tamer — 10 tasks + setup (7 Beginner, 3 Medium)
-
-| Week | ID | Task | Level | Waits for |
-| --- | --- | --- | --- | --- |
-| W1 | T-04 | Set up your laptop and make your first Pull Request | Beginner | T-02 ✅ |
-| W1 | T-06 | Password hashing | Beginner | T-02 ✅ |
-| W2 | T-07 | User functions | Beginner | T-05 (Laith) |
-| W2 | T-08 | Sign-up and login rules | Medium | T-06, T-07 |
-| W2 | T-15 | Notebook functions | Beginner | T-05 (Laith) |
-| W3 | T-16 | Source and chunk functions ⚠️ **do first in W3** | Medium | T-15 |
-| W3 | T-35 | Look and feel | Beginner | T-13 (Laith) |
-| W4 | T-24 | Chat message functions | Beginner | T-15 |
-| W4 | T-26 | Summary and quiz functions | Beginner | T-15 |
-| W7 | T-40 | Results tables and chart | Medium | T-39 |
-| W7 | T-43 | Screenshots and diagrams | Beginner | T-35 |
-
-That's 11 rows because T-04 is the setup task every member does. Shared tasks are in section 4.
+- All three of us start a sprint on the same day and finish it on the same day.
+- A sprint is finished only when **every** task in it, for all three of us, is merged into `dev`.
+- Nobody starts the next sprint's tasks early. If you finish early, help a teammate, test the app, or read the next sprint's prompts.
+- At the end of each sprint we meet once: show what works, and each person explains one task they built.
+- Inside a sprint, some tasks wait for someone else's task (see "Wait for"). Do the ⚠️ tasks first, because a teammate is waiting on them.
 
 ---
 
-## 3. Hamza — 10 tasks + setup (7 Beginner, 3 Medium)
+## Hamza
 
-| Week | ID | Task | Level | Waits for |
-| --- | --- | --- | --- | --- |
-| W1 | T-04 | Set up your laptop and make your first Pull Request | Beginner | T-02 ✅ |
-| W1 | T-03 | Generate the test PDFs ⚠️ **do first: everyone's tests need them** | Beginner | T-02 ✅ |
-| W1 | T-09 | Read text from a PDF, page by page | Beginner | T-03 |
-| W2 | T-10 | Split pages into chunks | Beginner | T-09 |
-| W2 | T-11 | Turn text into embeddings ⚠️ **Laith's T-17 waits for this** | Medium | T-02 ✅ |
-| W2 | T-14 | Login and sign-up screen | Beginner | T-08 (Tamer), T-13 (Laith) |
-| W3 | T-20 | Notebook three-panel layout | Beginner | T-13 (Laith) |
-| W3 | T-19 | Notebooks screen | Beginner | T-14, T-18 (Laith) |
-| W5 | T-29 | Summary screen | Medium | T-25, T-27 (Laith), T-26 (Tamer) |
-| W6 | T-32 | Choose which sources to use | Medium | T-21 (Laith) |
-| W6 | T-33 | Clear chat history | Beginner | T-31 (Laith) |
+**Hamza's part of the app:** how EduMind reads a PDF, cuts it into passages and turns them into meaning vectors, plus the login, notebooks and summary screens.
 
-That's 11 rows because T-04 is the setup task every member does. Shared tasks are in section 4.
+### Sprint 1 · Oct 26 – Nov 8
 
----
+| Task | Title | Wait for |
+| --- | --- | --- |
+| T-04 | Set up your laptop and make your first Pull Request | — |
+| T-03 | Generate the test PDFs ⚠️ everyone's tests need these | T-04 |
+| T-09 | Read text from a PDF, page by page | T-03 |
+| T-10 | Split pages into chunks | T-09 |
+| T-11 | Turn text into embeddings ⚠️ Laith's T-17 waits for this | T-04 |
+| T-14 | Login and sign-up screen | Tamer's T-08, Laith's T-13 |
 
-## 4. Shared tasks (everyone)
+### Sprint 2 · Nov 9 – Nov 22
 
-| Week | ID | Task | Split |
-| --- | --- | --- | --- |
-| W4 – W5 | T-37 | Evaluation question set (no coding) | Each member takes **one PDF** and writes about 17 questions by hand. Laith merges the three sheets into the final 50. |
-| W7 | T-39 | Run Sonnet vs Opus and grade answers | Laith runs it. **Tamer grades file A, Hamza grades file B.** |
-| W5 – W8 | T-42 | Write report chapters | One chapter each at least. Owners are set in T-41's outline. Tamer's should cover the database and accounts; Hamza's should cover PDF reading, chunking and embeddings. |
-| W8 | T-45 | Demo script and rehearsal | Each person presents the part they built. |
+| Task | Title | Wait for |
+| --- | --- | --- |
+| T-20 | Notebook three-panel layout ⚠️ Laith's T-21 and T-25 wait for this | Laith's T-13 |
+| T-19 | Notebooks screen | T-14, Laith's T-18 |
 
----
+### Sprint 3 · Nov 23 – Dec 6
 
-## 5. Laith — 18 tasks (all Lead, plus the hard Medium ones)
+| Task | Title | Wait for |
+| --- | --- | --- |
+| T-37 | Evaluation question set: write the questions for **PDF B** (no coding) ⚠️ Laith's T-38 waits for this | — |
+| T-29 | Summary screen | Laith's T-25 and T-27, Tamer's T-26 |
+| T-32 | Choose which sources to use | Laith's T-21 |
+| T-33 | Clear chat history | Laith's T-31 |
 
-| Week | Tasks |
-| --- | --- |
-| W1 | ~~T-01~~ ✅, ~~T-02~~ ✅, **T-05** Database tables (do it early: it unblocks Tamer's T-07 and T-15) |
-| W2 | T-12 Connect to Claude, T-13 App shell (unblocks Hamza's T-14 and T-20, and Tamer's T-35) |
-| W3 | T-17 FAISS, T-18 Indexer, T-21 Sources panel |
-| W4 | T-22 Retriever, T-23 Answers with citations, T-25 Chat panel |
-| W5 | T-27 Summarizer, T-28 Quiz generator, T-30 Quiz screen, T-41 Report outline |
-| W6 | T-31 Follow-ups, T-34 Error-proofing, T-36 Privacy test, T-38 Evaluation runner |
-| W8 | T-44 Release v1.0 |
-| Every week | Review and merge all Pull Requests (checklist in the task plan, section 4) |
+### Sprint 4 · Dec 7 – deadline
+
+| Task | Title | Wait for |
+| --- | --- | --- |
+| T-39 | Grade the answers for **file B** | Laith runs the evaluation |
+| T-42 | Write your report chapter (PDF reading, chunking and embeddings) | Laith's T-41 |
+| T-45 | Demo script and rehearsal: present your part | Laith's T-44 |
 
 ---
 
-## 6. Week-by-week view
+## Tamer
 
-| Week | Tamer | Hamza | Laith |
-| --- | --- | --- | --- |
-| **W1** Oct 26 – Nov 1 | T-04, T-06 | T-04, **T-03**, T-09 | **T-05** |
-| **W2** Nov 2 – 8 | T-07, T-08, T-15 | T-10, **T-11**, T-14 | T-12, T-13 |
-| **W3** Nov 9 – 15 | **T-16**, T-35 | T-20, T-19 | T-17, T-18, T-21 |
-| **W4** Nov 16 – 22 | T-24, T-26, T-37 | T-37 | T-22, T-23, T-25 |
-| **W5** Nov 23 – 29 | T-37, T-42 | T-29, T-37, T-42 | T-27, T-28, T-30, T-41 |
-| **W6** Nov 30 – Dec 6 | T-42 | T-32, T-33, T-42 | T-31, T-34, T-36, T-38 |
-| **W7** Dec 7 – 13 | T-39 (grade A), T-40, T-43 | T-39 (grade B), T-42 | T-39 (run) |
-| **W8** Dec 14 – deadline | T-42, T-45 | T-42, T-45 | T-44, T-45 |
+**Tamer's part of the app:** how EduMind stores students, notebooks, files, chats, summaries and quizzes, and how sign-up and login work. Also the app's look and the report figures.
 
-**Bold** = someone else is waiting on it, so finish it first that week.
+### Sprint 1 · Oct 26 – Nov 8
+
+| Task | Title | Wait for |
+| --- | --- | --- |
+| T-04 | Set up your laptop and make your first Pull Request | — |
+| T-06 | Password hashing | T-04 |
+| T-07 | User functions | Laith's T-05 |
+| T-08 | Sign-up and login rules ⚠️ Hamza's T-14 waits for this | T-06, T-07 |
+| T-15 | Notebook functions | Laith's T-05 |
+
+### Sprint 2 · Nov 9 – Nov 22
+
+| Task | Title | Wait for |
+| --- | --- | --- |
+| T-16 | Source and chunk functions ⚠️ do this first: Laith's T-18 waits for it | T-15 |
+| T-24 | Chat message functions ⚠️ Laith's T-25 waits for this | T-15 |
+| T-26 | Summary and quiz functions | T-15 |
+
+### Sprint 3 · Nov 23 – Dec 6
+
+| Task | Title | Wait for |
+| --- | --- | --- |
+| T-37 | Evaluation question set: write the questions for **PDF A** (no coding) ⚠️ Laith's T-38 waits for this | — |
+| T-35 | Look and feel | Laith's T-13 |
+
+### Sprint 4 · Dec 7 – deadline
+
+| Task | Title | Wait for |
+| --- | --- | --- |
+| T-39 | Grade the answers for **file A** | Laith runs the evaluation |
+| T-40 | Results tables and chart | T-39 |
+| T-43 | Screenshots and diagrams | T-35 |
+| T-42 | Write your report chapter (database and accounts) | Laith's T-41 |
+| T-45 | Demo script and rehearsal: present your part | Laith's T-44 |
 
 ---
 
-## 7. Ground rules (so you actually learn it)
+## Laith
 
-These tasks are sized for beginners, but they are **your** tasks. Laith will not do them for you.
+**Laith's part of the app:** the Claude connection, the search index, the indexer, retrieval, cited answers, summaries, quizzes, the chat, sources and quiz screens, error-proofing, the privacy test, evaluation and the release. Laith also reviews and merges every Pull Request.
 
-1. **You run every step yourself:** paste the prompt, read the output, do "Check it yourself" with your own eyes. "The AI said it passed" doesn't count.
-2. **Stuck?** Use the Fix prompt (task plan, section 3) up to **3 times** first. Then message Laith with a screenshot and the full terminal output, not just "it doesn't work."
-3. **Explain it.** Once a week Laith will pick one of your merged tasks and ask you to explain it in your own words. Learn the "What you built" note for every task you finish, because you'll need it in the defense too.
+### Sprint 1 · Oct 26 – Nov 8
+
+| Task | Title | Wait for |
+| --- | --- | --- |
+| T-01 | Create the GitHub repository and branches ✅ done | — |
+| T-02 | Project skeleton, settings, errors, shared types ✅ done | — |
+| T-05 | Database connection and tables ⚠️ Tamer's T-07 and T-15 wait for this | — |
+| T-12 | Connect to Claude | — |
+| T-13 | App shell, session and safe sections ⚠️ Hamza's T-14 and T-20 wait for this | T-05 |
+
+### Sprint 2 · Nov 9 – Nov 22
+
+| Task | Title | Wait for |
+| --- | --- | --- |
+| T-17 | FAISS vector store | Hamza's T-11 |
+| T-18 | Indexer: from upload to searchable ⚠️ Hamza's T-19 waits for this | Hamza's T-10, Tamer's T-16, T-17 |
+| T-21 | Sources panel: upload, progress, list, delete | T-18, Hamza's T-20 |
+| T-22 | Retriever | T-18 |
+| T-23 | Answers with citations | T-12, T-22 |
+| T-25 | Chat panel | Hamza's T-20, T-23, Tamer's T-24 |
+
+### Sprint 3 · Nov 23 – Dec 6
+
+| Task | Title | Wait for |
+| --- | --- | --- |
+| T-27 | Summarizer ⚠️ Hamza's T-29 waits for this | T-12, Tamer's T-16 |
+| T-31 | Follow-up questions and answer language ⚠️ Hamza's T-33 waits for this | T-23, T-25 |
+| T-28 | Quiz generator and grading | T-12, Tamer's T-16 |
+| T-30 | Quiz screen | T-25, T-28, Tamer's T-26 |
+| T-37 | Evaluation question set: write the questions for **PDF C**, then merge all three (no coding) | — |
+| T-38 | Evaluation runner | T-23, T-37 |
+| T-41 | Report outline from the university template | The university template |
+| T-36 | Privacy and full-flow test | T-23, T-27, T-28 |
+| T-34 | Error-proofing pass on every screen (last task of the sprint) | T-30, T-31, Hamza's T-29, T-32, T-33 |
+
+### Sprint 4 · Dec 7 – deadline
+
+| Task | Title | Wait for |
+| --- | --- | --- |
+| T-39 | Run Sonnet vs Opus | T-38 |
+| T-44 | Release v1.0 | T-36, Tamer's T-40 |
+| T-42 | Write your report chapter (AI pipeline and answers) | T-41 |
+| T-45 | Demo script and rehearsal: present your part | T-44 |
+
+---
+
+## Ground rules
+
+1. **Do your own tasks.** Paste the prompt, read the output, and do "Check it yourself" with your own eyes. "The AI said it passed" doesn't count.
+2. **Stuck?** Use the Fix prompt (task plan, section 3) up to **3 times** first. Then message Laith with a screenshot and the full terminal output.
+3. **Explain it.** At each sprint review you explain one of your tasks in your own words. Learn the "What you built" note for every task you finish.
 4. **One task = one Pull Request**, titled `T-XX: <task title>`. Only touch the files the task lists.
-5. **Deadlines are real.** If a ⚠️ task is more than **2 days** late, Laith takes it over so the team isn't blocked, and you pick up one of Laith's Beginner-sized pieces instead.
+5. **⚠️ tasks can't slip.** If one is more than **2 days** late, Laith takes it over so the team isn't blocked, and you take one of Laith's tasks in exchange.
 6. **Update your status** on the task board (`In Progress` → `Submitted`) so nobody has to ask.
-
----
-
-## 8. Changing this plan
-
-If someone finishes early, they can take the next unassigned Beginner task in their own track, after asking Laith. If something is too hard, say so early. It's better to swap a task in week 2 than to miss the feature freeze on **6 December**.
