@@ -1,0 +1,8 @@
+# EduMind AI — project documents
+
+| File | What it is |
+| --- | --- |
+| [`../AGENTS.md`](../AGENTS.md) | Rules every AI coding assistant reads first (stays in the repo root) |
+| [`EduMind_Task_Plan.md`](EduMind_Task_Plan.md) | 45 tasks over 8 weeks, with prompts, checks, and Git steps |
+| [`EduMind_Project_Overview.pdf`](EduMind_Project_Overview.pdf) | Project overview / presentation |
+| `EduMind_URS.pdf` | User Requirements Specification (FR-xx / NFR-xx IDs), still to be added |
