@@ -2642,7 +2642,7 @@ Then open a Pull Request into `dev`.
 | --- | --- | --- | --- | --- |
 | E · Report | Lead | The template (Q4) | `report/OUTLINE.md`, `report/template/`, `docs/` | — |
 
-**Before you paste:** put the university template in `report/template/`, (the URS and overview are already in `docs/` as `EduMind_URS.md` and `EduMind_Project_Overview.md`).
+**Before you paste:** put the university template in `report/template/`. The URS and overview are already in `docs/` as `EduMind_URS.md` and `EduMind_Project_Overview.md`.
 
 **Prompt**
 
