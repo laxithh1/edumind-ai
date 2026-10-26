@@ -117,9 +117,9 @@ The work is split into **4 sprints of 2 weeks**. Each person has their own secti
 | --- | --- | --- |
 | T-01 | Create the GitHub repository and branches ✅ done | — |
 | T-02 | Project skeleton, settings, errors, shared types ✅ done | — |
-| T-05 | Database connection and tables ⚠️ Tamer's T-07 and T-15 wait for this | — |
-| T-12 | Connect to Claude | — |
-| T-13 | App shell, session and safe sections ⚠️ Hamza's T-14 and T-20 wait for this | T-05 |
+| T-05 | Database connection and tables ✅ done | — |
+| T-12 | Connect to Claude ✅ done | — |
+| T-13 | App shell, session and safe sections ✅ done | T-05 |
 
 ### Sprint 2 · Nov 9 – Nov 22
 
