@@ -34,6 +34,11 @@ def index_dir() -> Path:
     return data_dir() / "indexes"
 
 
+def sample_db_path() -> Path:
+    """Demo database committed to git for viewing. Built by scripts/make_sample_db.py."""
+    return Path("sample_data") / "edumind_sample.db"
+
+
 def ensure_dirs() -> None:
     """Create the data, uploads and indexes folders if they don't exist."""
     for folder in (data_dir(), upload_dir(), index_dir()):
