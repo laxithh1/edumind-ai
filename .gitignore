@@ -218,3 +218,15 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# --- EduMind AI ---
+.env
+data/
+eval/.data/
+eval/pdfs/
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+# Test PDFs are part of the repo
+!tests/fixtures/*.pdf

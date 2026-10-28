@@ -2642,14 +2642,14 @@ Then open a Pull Request into `dev`.
 | --- | --- | --- | --- | --- |
 | E · Report | Lead | The template (Q4) | `report/OUTLINE.md`, `report/template/`, `docs/` | — |
 
-**Before you paste:** put the university template in `report/template/`, export the URS as Markdown to `docs/URS.md`, and copy the overview PDF to `docs/`.
+**Before you paste:** put the university template in `report/template/`. The URS and overview are already in `docs/` as `EduMind_URS.md` and `EduMind_Project_Overview.md`.
 
 **Prompt**
 
 ```text
 Read AGENTS.md first. This is task T-41: create our report outline. Do not write chapter text.
 
-Read the university template in report/template/, plus docs/URS.md and the overview PDF in docs/.
+Read the university template in report/template/, plus docs/EduMind_URS.md and docs/EduMind_Project_Overview.md.
 Create report/OUTLINE.md with:
 1. "Formatting rules": every rule from the template (page size, margins, fonts and sizes, line
    spacing, heading numbering, figure and table captions, reference style, page limits, cover page,
