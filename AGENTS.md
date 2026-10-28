@@ -59,6 +59,8 @@ edumind-ai/
 ├── docs/                  ← URS, overview, task plan
 ├── report/                ← final report files
 ├── team/                  ← one short file per member (first Pull Request practice)
+├── scripts/               ← helper scripts (make_sample_db.py)
+├── sample_data/           ← edumind_sample.db: demo database for viewing, built by the script
 ├── .streamlit/config.toml ← app colors and theme
 └── data/                  ← created at runtime: database, uploads, indexes (never commit)
 ```
@@ -125,6 +127,8 @@ edumind-ai/
 - Before starting a task: `git checkout YOUR-BRANCH` then `git pull origin dev`.
 - Commit message format: `T-XX: <task title>`.
 - One task = one Pull Request into `dev`.
+- Never use `git add -f` or upload files through the GitHub website. Never commit `data/`.
+- `sample_data/edumind_sample.db` is only changed by running `python scripts/make_sample_db.py` after a schema change, never by hand or by the app.
 
 ## 9. Definition of done
 
