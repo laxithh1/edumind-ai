@@ -117,3 +117,4 @@ def test_delete_notebook_removes_notebook_and_sources(tmp_data: Path) -> None:
     sources = conn.execute("SELECT id FROM sources WHERE notebook_id = ?", (nb_id,)).fetchall()
     conn.close()
     assert len(sources) == 0
+

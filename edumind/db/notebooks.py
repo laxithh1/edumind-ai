@@ -117,3 +117,4 @@ def touch_notebook(notebook_id: int) -> None:
         conn.commit()
     finally:
         conn.close()
+
