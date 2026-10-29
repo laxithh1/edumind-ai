@@ -14,7 +14,7 @@ EduMind AI is a study assistant that answers questions, writes summaries, and bu
 
 ## Looking at the database
 
-- **Sample database (in git):** `sample_data/edumind_sample.db` has every table filled with a few demo rows. Open it with [DB Browser for SQLite](https://sqlitebrowser.org/) or the VS Code extension "SQLite Viewer". Don't edit it by hand. After `edumind/db/schema.sql` changes, rebuild it with `python scripts/make_sample_db.py`.
+- **Sample database (in git):** `sample_data/edumind_sample.db` has every table filled with mock data for testing: 5 users, 7 notebooks, 12 files (including processing, failed and no-text ones), chats, summaries, quizzes and scores. Every demo account logs in with the password `Demo1234`. Open it with [DB Browser for SQLite](https://sqlitebrowser.org/) or the VS Code extension "SQLite Viewer". Don't edit it by hand. After `edumind/db/schema.sql` changes, rebuild it with `python scripts/make_sample_db.py`.
 - **Your real database (not in git):** `data/edumind.db` is created the first time you run `streamlit run app.py`. It holds what you do in the app on your own computer, so it's different for everyone and is never committed.
 
 ## Git workflow (Hamza, Tamer)
