@@ -173,13 +173,13 @@ Copy this table into the shared tracker. Owner and Status are filled in by Laith
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | T-01 | Create the GitHub repository and branches | 0 | Lead | — | W1 |  | To Do |
 | T-02 | Project skeleton, settings, errors, shared types | 0 | Lead | T-01 | W1 |  | To Do |
-| T-03 | Generate the test PDFs | 0 | Beginner | T-02 | W1 |  | To Do |
+| T-03 | Generate the test PDFs | 0 | Beginner | T-02 | W1 | Hamza | Done |
 | T-04 | Set up your laptop and make your first Pull Request | 0 | Beginner | T-02 | W1 |  | To Do |
 | T-05 | Database connection and tables | B | Medium | T-02 | W1 |  | To Do |
 | T-06 | Password hashing | B | Beginner | T-02 | W1 |  | To Do |
 | T-07 | User functions | B | Beginner | T-05 | W2 |  | To Do |
 | T-08 | Sign-up and login rules | B | Medium | T-06, T-07 | W2 |  | To Do |
-| T-09 | Read text from a PDF, page by page | A | Beginner | T-03 | W1 |  | To Do |
+| T-09 | Read text from a PDF, page by page | A | Beginner | T-03 | W1 | Hamza | Done |
 | T-10 | Split pages into chunks | A | Beginner | T-09 | W2 |  | To Do |
 | T-11 | Turn text into embeddings | A | Medium | T-02 | W2 |  | To Do |
 | T-12 | Connect to Claude | A | Lead | T-02 | W2 |  | To Do |
