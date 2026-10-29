@@ -74,11 +74,11 @@ The work is split into **4 sprints of 2 weeks**. Each person has their own secti
 
 | Task | Title | Wait for |
 | --- | --- | --- |
-| T-04 | Set up your laptop and make your first Pull Request | — |
-| T-06 | Password hashing | T-04 |
-| T-07 | User functions | Laith's T-05 |
-| T-08 | Sign-up and login rules ⚠️ Hamza's T-14 waits for this | T-06, T-07 |
-| T-15 | Notebook functions | Laith's T-05 |
+| T-04 | Set up your laptop and make your first Pull Request ✅ done | — |
+| T-06 | Password hashing ✅ done | T-04 |
+| T-07 | User functions ✅ done | Laith's T-05 |
+| T-08 | Sign-up and login rules ✅ done ⚠️ Hamza's T-14 waits for this | T-06, T-07 |
+| T-15 | Notebook functions ✅ done | Laith's T-05 |
 
 ### Sprint 2 · Nov 9 – Nov 22
 
