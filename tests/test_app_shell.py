@@ -5,7 +5,7 @@ from pathlib import Path
 from streamlit.testing.v1 import AppTest
 
 APP_PATH = str(Path(__file__).parent.parent / "app.py")
-TEST_USER_BUTTON = "Continue as test user (temporary)"
+LOG_IN_BUTTON = "Log in"
 
 
 def _button(at: AppTest, label: str):
@@ -20,17 +20,25 @@ def _start_app() -> AppTest:
     return at
 
 
+def _sign_up_test_user(at: AppTest) -> None:
+    """Create the account Test / test@example.com through the sign-up form."""
+    at.text_input(key="signup_first_name").input("Test")
+    at.text_input(key="signup_email").input("test@example.com")
+    at.text_input(key="signup_password").input("password123")
+    _button(at, "Create account").click().run()
+
+
 def test_app_runs_and_shows_login(tmp_data: Path) -> None:
-    """app.py runs without an exception and shows the test user button."""
+    """app.py runs without an exception and shows the login button."""
     at = _start_app()
     assert not at.exception
-    assert TEST_USER_BUTTON in [b.label for b in at.button]
+    assert LOG_IN_BUTTON in [b.label for b in at.button]
 
 
 def test_test_user_login_shows_sidebar_name(tmp_data: Path) -> None:
-    """Clicking the test user button shows 'Logged in as Test' in the sidebar."""
+    """Signing up as Test shows 'Logged in as Test' in the sidebar."""
     at = _start_app()
-    _button(at, TEST_USER_BUTTON).click().run()
+    _sign_up_test_user(at)
     assert not at.exception
     assert any("Logged in as Test" in md.value for md in at.sidebar.markdown)
 
@@ -38,10 +46,10 @@ def test_test_user_login_shows_sidebar_name(tmp_data: Path) -> None:
 def test_log_out_returns_to_login(tmp_data: Path) -> None:
     """Clicking 'Log out' returns to the login screen."""
     at = _start_app()
-    _button(at, TEST_USER_BUTTON).click().run()
+    _sign_up_test_user(at)
     _button(at, "Log out").click().run()
     assert not at.exception
-    assert TEST_USER_BUTTON in [b.label for b in at.button]
+    assert LOG_IN_BUTTON in [b.label for b in at.button]
 
 
 def test_safe_render_shows_edumind_error(tmp_data: Path) -> None:
