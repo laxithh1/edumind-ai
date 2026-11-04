@@ -5,6 +5,7 @@ from typing import Callable
 
 from edumind import config
 from edumind.models import Answer, Citation, LLMResponse, RetrievedChunk
+from edumind.rag.demo_answers import demo_answer
 from edumind.rag.llm import ask_llm
 from edumind.rag.retriever import retrieve
 
@@ -60,6 +61,9 @@ def answer_question(
     model: str | None = None,
 ) -> Answer:
     """Answer from the student's sources, or honestly say the answer isn't in them."""
+    if config.demo_mode():
+        return demo_answer(user_id, notebook_id, question, source_ids) or Answer(NOT_FOUND_TEXT, [], False)
+
     chunks = retrieve(user_id, notebook_id, question, source_ids=source_ids)
     if not chunks or chunks[0].score < config.MIN_SCORE:
         return Answer(NOT_FOUND_TEXT, [], False)

@@ -84,6 +84,11 @@ MODEL_PRICES_PER_MTOK = {
 }
 
 
+def demo_mode() -> bool:
+    """Presentation mock: chat uses pre-written answers. Env EDUMIND_DEMO_MODE=1 turns it on."""
+    return os.getenv("EDUMIND_DEMO_MODE") == "1"
+
+
 def get_api_key() -> str:
     """Return the Claude API key from the environment, or raise a friendly error if missing."""
     key = os.getenv("ANTHROPIC_API_KEY")

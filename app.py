@@ -41,6 +41,8 @@ def main() -> None:
         st.caption("Answers only from your own course files.")
         st.space("small")
         st.markdown(f":material/person: Logged in as {user['first_name']}")
+        if config.demo_mode():
+            st.caption("Demo mode: chat answers are pre-written.")
         if st.button("Log out", icon=":material/logout:", width="stretch"):
             session.logout()
             st.rerun()
