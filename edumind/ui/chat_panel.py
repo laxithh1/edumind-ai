@@ -1,0 +1,58 @@
+"""The Chat panel (middle column): questions and cited answers."""
+
+import streamlit as st
+
+from edumind.db.chats import add_message, list_messages
+from edumind.db.sources import count_ready_sources
+from edumind.errors import EduMindError
+from edumind.rag import answerer
+from edumind.ui import session
+from edumind.ui.components import render_answer
+
+
+def _render_message(message: dict) -> None:
+    """One saved message in a chat bubble."""
+    with st.chat_message(message["role"]):
+        if message["role"] == "user":
+            st.markdown(message["content"])
+        else:
+            found = message["content"] != answerer.NOT_FOUND_TEXT
+            render_answer(message["content"], message["citations"], found=found)
+
+
+def _ask(user: dict, notebook_id: int, question: str) -> None:
+    """Save the question, get the answer, save it and show the updated chat."""
+    add_message(user["id"], notebook_id, "user", question)
+    with st.chat_message("user"):
+        st.markdown(question)
+    with st.spinner("Searching your sources…"):
+        answer = answerer.answer_question(
+            user["id"], notebook_id, question, source_ids=session.get_selected_source_ids(notebook_id)
+        )
+    add_message(user["id"], notebook_id, "assistant", answer.text, answer.citations)
+    st.rerun()
+
+
+def render_chat_panel(user: dict, notebook_id: int) -> None:
+    """Show the saved conversation and the question box."""
+    has_sources = count_ready_sources(user["id"], notebook_id) > 0
+    if not has_sources:
+        st.info("Upload a PDF to start asking questions.")
+
+    messages = list_messages(user["id"], notebook_id)
+    history = st.container(height=520)
+    with history:
+        if not messages:
+            st.caption("Ask anything about your files. Every answer shows the page it came from.")
+        for message in messages:
+            _render_message(message)
+
+    question = st.chat_input(
+        "Ask a question about your sources", key=f"chat_{notebook_id}", disabled=not has_sources
+    )
+    if question:
+        with history:
+            try:
+                _ask(user, notebook_id, question)
+            except EduMindError as error:
+                st.error(error.user_message)

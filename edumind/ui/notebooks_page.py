@@ -1,14 +1,97 @@
-"""Notebooks list screen. Temporary stub: the real screen comes in T-19."""
+"""Notebooks screen: the home page after login, with one notebook per course."""
 
 import streamlit as st
 
+from edumind.db import notebooks
+from edumind.errors import EduMindError
+from edumind.rag import indexer
 from edumind.ui import session
 
 
 def render_notebooks_page(user: dict) -> None:
-    """Show a greeting and a button that opens a demo notebook."""
+    """Show the new notebook form and a grid of the student's notebooks."""
     st.header(f"Hi {user['first_name']}")
-    st.info("Notebooks screen coming in T-19.")
-    if st.button("Open demo notebook (temporary)"):
-        session.open_notebook(1)
+    st.subheader("Your notebooks")
+    _render_new_notebook_form(user)
+
+    items = notebooks.list_notebooks(user["id"])
+    if not items:
+        st.info('No notebooks yet. Create one for each course, for example "Databases".')
+        return
+    columns = st.columns(3)
+    for position, notebook in enumerate(items):
+        with columns[position % 3]:
+            _render_card(user, notebook)
+
+
+def _render_new_notebook_form(user: dict) -> None:
+    """Form that creates a notebook."""
+    with st.form("new_notebook", clear_on_submit=True):
+        name = st.text_input("Notebook name", placeholder="e.g. Databases", key="new_notebook_name")
+        submitted = st.form_submit_button("Create")
+    if submitted:
+        try:
+            notebooks.create_notebook(user["id"], name)
+        except EduMindError as error:
+            st.error(error.user_message)
+            return
+        st.rerun()
+
+
+def _render_card(user: dict, notebook: dict) -> None:
+    """One notebook card with its Open, Rename and Delete buttons."""
+    notebook_id = notebook["id"]
+    with st.container(border=True):
+        st.markdown(f"**{notebook['name']}**")
+        st.caption(f"{notebook['source_count']} sources · updated {notebook['updated_at'][:10]}")
+
+        open_col, rename_col, delete_col = st.columns(3)
+        if open_col.button("Open", key=f"open_{notebook_id}"):
+            session.open_notebook(notebook_id)
+            st.rerun()
+        if rename_col.button("Rename", key=f"rename_{notebook_id}"):
+            session.set_ui_value(f"renaming_{notebook_id}", True)
+            st.rerun()
+        if delete_col.button("Delete", key=f"delete_{notebook_id}"):
+            session.set_ui_value(f"deleting_{notebook_id}", True)
+            st.rerun()
+
+        if session.get_ui_value(f"renaming_{notebook_id}"):
+            _render_rename_form(user, notebook)
+        if session.get_ui_value(f"deleting_{notebook_id}"):
+            _render_delete_confirm(user, notebook)
+
+
+def _render_rename_form(user: dict, notebook: dict) -> None:
+    """Small form with the current name, Save and Cancel."""
+    notebook_id = notebook["id"]
+    with st.form(f"rename_form_{notebook_id}"):
+        new_name = st.text_input("New name", value=notebook["name"], key=f"rename_name_{notebook_id}")
+        save_col, cancel_col = st.columns(2)
+        saved = save_col.form_submit_button("Save")
+        cancelled = cancel_col.form_submit_button("Cancel")
+    if saved:
+        try:
+            notebooks.rename_notebook(user["id"], notebook_id, new_name)
+        except EduMindError as error:
+            st.error(error.user_message)
+            return
+    if saved or cancelled:
+        session.clear_ui_value(f"renaming_{notebook_id}")
+        st.rerun()
+
+
+def _render_delete_confirm(user: dict, notebook: dict) -> None:
+    """Ask before deleting, because it removes everything inside the notebook."""
+    notebook_id = notebook["id"]
+    st.warning(
+        f"Delete '{notebook['name']}' and all its files, chats, summaries and quizzes? This can't be undone."
+    )
+    yes_col, cancel_col = st.columns(2)
+    if yes_col.button("Yes, delete", key=f"delete_yes_{notebook_id}"):
+        indexer.delete_notebook_data(user["id"], notebook_id)
+        session.clear_ui_value(f"deleting_{notebook_id}")
+        st.rerun()
+    if cancel_col.button("Cancel", key=f"delete_cancel_{notebook_id}"):
+        session.clear_ui_value(f"deleting_{notebook_id}")
         st.rerun()

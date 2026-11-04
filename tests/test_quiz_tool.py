@@ -1,0 +1,107 @@
+"""Tests for T-30: the Quiz tab."""
+
+from pathlib import Path
+
+import pytest
+from streamlit.testing.v1 import AppTest
+
+from edumind.auth.service import sign_up
+from edumind.db.connection import init_db
+from edumind.db.notebooks import create_notebook
+from edumind.models import Citation, QuizQuestion
+from edumind.rag import indexer, quiz_generator
+
+APP_PATH = str(Path(__file__).parent.parent / "app.py")
+
+
+@pytest.fixture
+def owner(tmp_data: Path) -> tuple[int, int]:
+    """A user with an empty notebook. Returns (user id, notebook id)."""
+    init_db()
+    user = sign_up("Sara", "sara@example.com", "password123")
+    return user["id"], create_notebook(user["id"], "Databases")
+
+
+@pytest.fixture
+def indexed(owner: tuple[int, int], fixtures_dir: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[int, int]:
+    """sample.pdf indexed, and a fake quiz generator with 5 fixed questions."""
+    indexer.index_source(owner[0], owner[1], "sample.pdf", (fixtures_dir / "sample.pdf").read_bytes())
+    citation = Citation(1, "sample.pdf", 5, "A primary key…")
+    questions = [
+        QuizQuestion(f"Question {i}?", ["Right", "Wrong A", "Wrong B", "Wrong C"], 0, "Because.", citation)
+        for i in range(1, 6)
+    ]
+    monkeypatch.setattr(quiz_generator, "generate_quiz", lambda *a, **k: questions)
+    return owner
+
+
+def _button(at: AppTest, label: str):
+    """Find a button by its label, in the main area or the sidebar."""
+    return next(b for b in at.button if b.label == label)
+
+
+def _open_notebook() -> AppTest:
+    """Log in and open the only notebook."""
+    at = AppTest.from_file(APP_PATH, default_timeout=120)
+    at.run()
+    at.text_input(key="login_email").input("sara@example.com")
+    at.text_input(key="login_password").input("password123")
+    _button(at, "Log in").click().run()
+    _button(at, "Open").click().run()
+    return at
+
+
+def _question_radios(at: AppTest) -> list:
+    """The radio groups of the active quiz's questions."""
+    return [radio for radio in at.radio if radio.label[0].isdigit()]
+
+
+def _answer_and_submit(at: AppTest) -> None:
+    """Generate a quiz, answer 3 right and 2 wrong, and submit."""
+    _button(at, "Generate quiz").click().run()
+    for i, radio in enumerate(_question_radios(at)):
+        radio.set_value(0 if i < 3 else 1)
+    at.run()
+    _button(at, "Submit answers").click().run()
+
+
+def test_no_ready_sources(owner: tuple[int, int]) -> None:
+    """A notebook with no ready sources asks for a PDF."""
+    at = _open_notebook()
+    assert any("Upload a PDF to create a quiz." in box.value for box in at.info)
+
+
+def test_generate_shows_questions(indexed: tuple[int, int]) -> None:
+    """'Generate quiz' shows 5 radio groups."""
+    at = _open_notebook()
+    _button(at, "Generate quiz").click().run()
+    assert not at.exception
+    assert len(_question_radios(at)) == 5
+
+
+def test_submit_shows_score(indexed: tuple[int, int]) -> None:
+    """3 right and 2 wrong shows 3/5, 'Correct' and 'Wrong — correct answer:'."""
+    at = _open_notebook()
+    _answer_and_submit(at)
+    assert not at.exception
+    assert at.metric[0].value == "3/5"
+    texts = [md.value for md in at.markdown]
+    assert "Correct" in texts
+    assert any("Wrong — correct answer:" in text for text in texts)
+
+
+def test_past_scores(indexed: tuple[int, int]) -> None:
+    """After submitting, 'Past scores' has a row with 3 out of 5."""
+    at = _open_notebook()
+    _answer_and_submit(at)
+    assert any("Past scores" in md.value for md in at.markdown)
+    assert at.dataframe[0].value["Score"].tolist() == ["3/5"]
+
+
+def test_new_quiz(indexed: tuple[int, int]) -> None:
+    """'New quiz' brings back the 'Generate quiz' button."""
+    at = _open_notebook()
+    _answer_and_submit(at)
+    _button(at, "New quiz").click().run()
+    assert not at.exception
+    assert "Generate quiz" in [b.label for b in at.button]
