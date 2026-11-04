@@ -32,6 +32,7 @@ def main() -> None:
     user = session.current_user()
     with st.sidebar:
         st.title(config.APP_NAME)
+        st.caption("Answers only from your own course files.")
         st.write(f"Logged in as {user['first_name']}")
         if st.button("Log out"):
             session.logout()

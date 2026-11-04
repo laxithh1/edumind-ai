@@ -1,0 +1,14 @@
+[theme]
+base = "light"
+primaryColor = "#3A4CC9"
+backgroundColor = "#F7F7F3"
+secondaryBackgroundColor = "#EEF0F8"
+textColor = "#1B1F3B"
+font = "sans serif"
+
+[client]
+toolbarMode = "minimal"
+
+[server]
+# Streamlit's file watcher trips over torch's internals and fills the terminal with errors.
+fileWatcherType = "none"
