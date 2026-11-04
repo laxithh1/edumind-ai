@@ -1,0 +1,117 @@
+"""Create multiple-choice quizzes from a student's sources, and grade them."""
+
+import json
+import re
+from typing import Callable
+
+from edumind import config
+from edumind.db.chunks import get_chunks_for_sources
+from edumind.errors import EduMindError
+from edumind.models import Citation, LLMResponse, QuizQuestion
+from edumind.rag.llm import ask_llm
+from edumind.rag.summarizer import ready_source_ids
+
+SYSTEM_PROMPT = """Create {num} multiple-choice questions that test understanding of the numbered passages.
+Use ONLY these passages. Each question has exactly 4 different options and exactly one correct
+answer. Mix easy and harder questions and cover different passages. Write in the same language
+as the passages. Reply with JSON only, no other text, in this format:
+{{"questions": [{{"question": "...", "options": ["...", "...", "...", "..."], "correct_index": 0,
+"explanation": "One sentence on why.", "source": 1}}]}}"""
+
+
+def _spread_evenly(chunks: list[dict], limit: int) -> list[dict]:
+    """Pick at most limit chunks spread evenly from start to end."""
+    if len(chunks) <= limit:
+        return chunks
+    return [chunks[i * len(chunks) // limit] for i in range(limit)]
+
+
+def _problem_with(item: dict, passage_count: int) -> str | None:
+    """Why one question is invalid, or None if it is fine."""
+    question = item.get("question")
+    options = item.get("options")
+    correct_index = item.get("correct_index")
+    explanation = item.get("explanation")
+    source = item.get("source")
+    if not isinstance(question, str) or not question.strip():
+        return "a question is empty"
+    if not isinstance(options, list) or len(options) != 4:
+        return "a question doesn't have exactly 4 options"
+    if not all(isinstance(option, str) and option.strip() for option in options):
+        return "an option is empty"
+    if len(set(options)) != 4:
+        return "a question has repeated options"
+    if not isinstance(correct_index, int) or isinstance(correct_index, bool) or not 0 <= correct_index <= 3:
+        return "correct_index must be 0 to 3"
+    if not isinstance(explanation, str) or not explanation.strip():
+        return "an explanation is empty"
+    if not isinstance(source, int) or isinstance(source, bool) or not 1 <= source <= passage_count:
+        return f"source must be between 1 and {passage_count}"
+    return None
+
+
+def _parse_quiz(reply: str, num: int, passage_count: int) -> tuple[list[dict] | None, str]:
+    """Parse and check Claude's JSON. Returns (questions, "") or (None, the reason it is invalid)."""
+    cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", reply.strip())
+    try:
+        data = json.loads(cleaned)
+    except json.JSONDecodeError:
+        return None, "it isn't valid JSON"
+    questions = data.get("questions") if isinstance(data, dict) else None
+    if not isinstance(questions, list) or len(questions) != num:
+        return None, f"it must have exactly {num} questions"
+    for item in questions:
+        problem = _problem_with(item, passage_count) if isinstance(item, dict) else "a question isn't an object"
+        if problem:
+            return None, problem
+    return questions, ""
+
+
+def generate_quiz(
+    user_id: int,
+    notebook_id: int,
+    num_questions: int,
+    source_ids: list[int] | None = None,
+    llm: Callable[..., LLMResponse] = ask_llm,
+    model: str | None = None,
+) -> list[QuizQuestion]:
+    """Ask Claude for a quiz on the chosen ready sources, checking its reply strictly."""
+    if num_questions not in config.QUIZ_SIZES:
+        raise EduMindError("Choose 5, 10 or 15 questions.", "quiz")
+    ready = ready_source_ids(user_id, notebook_id, source_ids, "quiz")
+    passages = _spread_evenly(get_chunks_for_sources(ready), config.QUIZ_MAX_CHUNKS)
+    material = "\n\n".join(
+        f"[{n}] ({chunk['file_name']}, p. {chunk['page_number']})\n{chunk['text']}"
+        for n, chunk in enumerate(passages, start=1)
+    )
+    system = SYSTEM_PROMPT.format(num=num_questions)
+    # A quiz is longer than a chat answer: leave room for every question and explanation.
+    max_tokens = max(config.LLM_MAX_TOKENS, num_questions * config.QUIZ_TOKENS_PER_QUESTION)
+    messages = [{"role": "user", "content": material}]
+
+    reply = llm(system, messages, max_tokens=max_tokens, model=model)
+    questions, reason = _parse_quiz(reply.text, num_questions, len(passages))
+    if questions is None:
+        messages = messages + [
+            {"role": "assistant", "content": reply.text},
+            {"role": "user", "content": f"That reply was not valid: {reason}. Reply again with JSON only, in the exact format."},
+        ]
+        reply = llm(system, messages, max_tokens=max_tokens, model=model)
+        questions, reason = _parse_quiz(reply.text, num_questions, len(passages))
+    if questions is None:
+        raise EduMindError("Couldn't create a valid quiz. Please try again.", "quiz")
+
+    result = []
+    for item in questions:
+        passage = passages[item["source"] - 1]
+        citation = Citation(item["source"], passage["file_name"], passage["page_number"], passage["text"])
+        result.append(
+            QuizQuestion(item["question"], item["options"], item["correct_index"], item["explanation"], citation)
+        )
+    return result
+
+
+def grade_quiz(questions: list[QuizQuestion], answers: list[int | None]) -> tuple[int, int, list[bool]]:
+    """Returns (score, total, correct or not per question). No answer counts as wrong."""
+    results = [answer == question.correct_index for question, answer in zip(questions, answers)]
+    return sum(results), len(questions), results

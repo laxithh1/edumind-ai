@@ -1,0 +1,86 @@
+"""Tests for T-27: the summarizer."""
+
+from pathlib import Path
+
+import pytest
+
+from edumind import config
+from edumind.db.connection import init_db
+from edumind.db.notebooks import create_notebook
+from edumind.db.users import create_user
+from edumind.errors import EduMindError
+from edumind.rag import indexer
+from edumind.rag.summarizer import summarize
+from tests.fakes import FakeLLM
+
+
+@pytest.fixture
+def library(tmp_data: Path, fixtures_dir: Path) -> dict:
+    """A user with sample.pdf and second.pdf indexed into one notebook."""
+    init_db()
+    user_id = create_user("Sara", "sara@example.com", "hash")
+    notebook_id = create_notebook(user_id, "Databases")
+    ids = {}
+    for name in ("sample.pdf", "second.pdf"):
+        source = indexer.index_source(user_id, notebook_id, name, (fixtures_dir / name).read_bytes())
+        ids[name] = source["id"]
+    return {"user_id": user_id, "notebook_id": notebook_id, "ids": ids}
+
+
+def _sent_text(fake: FakeLLM, call: int = 0) -> str:
+    """The system prompt and user message of one recorded call, joined."""
+    return fake.calls[call]["system"] + fake.calls[call]["messages"][0]["content"]
+
+
+def test_short_summary_one_call(library: dict) -> None:
+    """A short summary makes 1 call that has the page label and the length rule."""
+    fake = FakeLLM("Summary")
+    summarize(library["user_id"], library["notebook_id"], [library["ids"]["sample.pdf"]], "short", llm=fake)
+    assert len(fake.calls) == 1
+    assert "(sample.pdf, p. 5)" in _sent_text(fake)
+    assert "150 to 250 words" in _sent_text(fake)
+
+
+def test_citation_found_in_output(library: dict) -> None:
+    """A bullet ending with (sample.pdf, p. 5) gives one citation."""
+    fake = FakeLLM("## Keys\n- A primary key identifies rows (sample.pdf, p. 5)")
+    answer = summarize(library["user_id"], library["notebook_id"], None, "short", llm=fake)
+    assert len(answer.citations) == 1
+    assert (answer.citations[0].file_name, answer.citations[0].page_number) == ("sample.pdf", 5)
+
+
+def test_long_material_is_split_and_combined(library: dict, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Above the limit: more than 2 calls, and the last one starts with 'Combine'."""
+    monkeypatch.setattr(config, "SUMMARY_DIRECT_LIMIT_CHARS", 300)
+    fake = FakeLLM("Part summary")
+    summarize(library["user_id"], library["notebook_id"], None, "short", llm=fake)
+    assert len(fake.calls) > 2
+    assert fake.calls[-1]["messages"][0]["content"].startswith("Combine")
+
+
+def test_invalid_length(library: dict) -> None:
+    """Length 'medium' is refused."""
+    with pytest.raises(EduMindError, match="Choose a short or detailed summary."):
+        summarize(library["user_id"], library["notebook_id"], None, "medium", llm=FakeLLM("x"))
+
+
+def test_no_ready_sources(library: dict) -> None:
+    """A notebook with no ready sources is refused."""
+    empty = create_notebook(library["user_id"], "Empty")
+    with pytest.raises(EduMindError, match="Upload at least one ready source first."):
+        summarize(library["user_id"], empty, None, "short", llm=FakeLLM("x"))
+
+
+def test_source_filter(library: dict) -> None:
+    """With only second.pdf chosen, sample.pdf is not sent."""
+    fake = FakeLLM("Summary")
+    summarize(library["user_id"], library["notebook_id"], [library["ids"]["second.pdf"]], "short", llm=fake)
+    assert "second.pdf" in _sent_text(fake)
+    assert "sample.pdf" not in _sent_text(fake)
+
+
+@pytest.mark.live
+def test_live_summary(library: dict) -> None:
+    """Real Claude: a short summary of sample.pdf cites it."""
+    answer = summarize(library["user_id"], library["notebook_id"], [library["ids"]["sample.pdf"]], "short")
+    assert "(sample.pdf, p." in answer.text

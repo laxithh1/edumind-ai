@@ -1,0 +1,117 @@
+"""Summaries of one source or the whole notebook, with page citations."""
+
+import re
+from typing import Callable
+
+from edumind import config
+from edumind.db.chunks import get_chunks_for_sources
+from edumind.db.notebooks import get_notebook
+from edumind.db.sources import list_sources
+from edumind.errors import EduMindError
+from edumind.models import Answer, Citation, LLMResponse
+from edumind.rag.llm import ask_llm
+
+SYSTEM_PROMPT = """You are EduMind, a study assistant. Summarize the course material for a student preparing for
+an exam. Use ONLY the material given. Format: Markdown with a short title, then sections with
+## headings and bullet points of key ideas, definitions and facts. End each bullet with where it
+came from, written exactly like (Lecture3.pdf, p. 12). Length: {length_rule}. Write in the same
+language as the material."""
+
+LENGTH_RULES = {"short": "about 150 to 250 words", "detailed": "about 500 to 900 words"}
+COMBINE_PREFIX = "Combine these partial summaries into one summary. Keep every citation exactly as written."
+CITATION_PATTERN = re.compile(r"\(([^()\n]+?\.pdf), p\. (\d+)\)")
+
+
+def ready_source_ids(user_id: int, notebook_id: int, source_ids: list[int] | None, where: str) -> list[int]:
+    """The ready sources to use, limited to source_ids if given. Raises if there are none."""
+    get_notebook(user_id, notebook_id)
+    sources = list_sources(user_id, notebook_id)
+    if source_ids:
+        known_ids = {source["id"] for source in sources}
+        if any(source_id not in known_ids for source_id in source_ids):
+            raise EduMindError("Source not found.", where)
+    ready = [
+        source["id"]
+        for source in sources
+        if source["status"] == "ready" and (not source_ids or source["id"] in source_ids)
+    ]
+    if not ready:
+        raise EduMindError("Upload at least one ready source first.", where)
+    return ready
+
+
+def _page_blocks(chunks: list[dict]) -> list[str]:
+    """One block of text per page: '(file_name, p. N)' followed by that page's text."""
+    pages: dict[tuple[str, int], list[str]] = {}
+    for chunk in chunks:
+        pages.setdefault((chunk["file_name"], chunk["page_number"]), []).append(chunk["text"])
+    return [f"({file_name}, p. {page})\n" + "\n".join(texts) for (file_name, page), texts in pages.items()]
+
+
+def _split_into_parts(blocks: list[str], limit: int) -> list[str]:
+    """Group page blocks into parts no longer than limit (one oversized page keeps its own part)."""
+    parts: list[str] = []
+    current = ""
+    for block in blocks:
+        if current and len(current) + len(block) + 2 > limit:
+            parts.append(current)
+            current = ""
+        current = f"{current}\n\n{block}" if current else block
+    if current:
+        parts.append(current)
+    return parts
+
+
+def _build_citations(text: str, chunks: list[dict]) -> list[Citation]:
+    """Unique citations in order of appearance, each with the first chunk text of its page."""
+    page_text: dict[tuple[str, int], str] = {}
+    for chunk in chunks:
+        page_text.setdefault((chunk["file_name"], chunk["page_number"]), chunk["text"])
+    citations: list[Citation] = []
+    seen: set[tuple[str, int]] = set()
+    for match in CITATION_PATTERN.finditer(text):
+        key = (match.group(1), int(match.group(2)))
+        if key not in seen:
+            seen.add(key)
+            citations.append(Citation(len(citations) + 1, key[0], key[1], page_text.get(key, "")))
+    return citations
+
+
+def summarize(
+    user_id: int,
+    notebook_id: int,
+    source_ids: list[int] | None,
+    length: str,
+    llm: Callable[..., LLMResponse] = ask_llm,
+    model: str | None = None,
+) -> Answer:
+    """Summarize the chosen ready sources. Long material is summarized in parts, then combined."""
+    if length not in LENGTH_RULES:
+        raise EduMindError("Choose a short or detailed summary.", "summarizer")
+    ready = ready_source_ids(user_id, notebook_id, source_ids, "summarizer")
+    chunks = get_chunks_for_sources(ready)
+    blocks = _page_blocks(chunks)
+    material = "\n\n".join(blocks)
+    system = SYSTEM_PROMPT.format(length_rule=LENGTH_RULES[length])
+    limit = config.SUMMARY_DIRECT_LIMIT_CHARS
+
+    def call(content: str) -> LLMResponse:
+        """One Claude call with the summary rules."""
+        return llm(system, [{"role": "user", "content": content}], max_tokens=config.SUMMARY_MAX_TOKENS, model=model)
+
+    if len(material) <= limit:
+        replies = [call(material)]
+        text = replies[0].text
+    else:
+        parts = _split_into_parts(blocks, limit)
+        replies = [call(f"This is part {i} of {len(parts)}.\n\n{part}") for i, part in enumerate(parts, start=1)]
+        replies.append(call(COMBINE_PREFIX + "\n\n" + "\n\n".join(reply.text for reply in replies)))
+        text = replies[-1].text
+
+    return Answer(
+        text,
+        _build_citations(text, chunks),
+        True,
+        sum(reply.input_tokens for reply in replies),
+        sum(reply.output_tokens for reply in replies),
+    )
