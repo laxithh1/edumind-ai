@@ -33,12 +33,12 @@ The work is split into **4 sprints of 2 weeks**. Each person has their own secti
 
 | Task | Title | Wait for |
 | --- | --- | --- |
-| T-04 | Set up your laptop and make your first Pull Request | — |
-| T-03 | Generate the test PDFs ⚠️ everyone's tests need these | T-04 |
-| T-09 | Read text from a PDF, page by page | T-03 |
-| T-10 | Split pages into chunks | T-09 |
-| T-11 | Turn text into embeddings ⚠️ Laith's T-17 waits for this | T-04 |
-| T-14 | Login and sign-up screen | Tamer's T-08, Laith's T-13 |
+| T-04 | Set up your laptop and make your first Pull Request ✅ done | — |
+| T-03 | Generate the test PDFs ✅ done | T-04 |
+| T-09 | Read text from a PDF, page by page ✅ done | T-03 |
+| T-10 | Split pages into chunks ✅ done | T-09 |
+| T-11 | Turn text into embeddings ✅ done | T-04 |
+| T-14 | Login and sign-up screen ✅ done | Tamer's T-08, Laith's T-13 |
 
 ### Sprint 2 · Nov 9 – Nov 22
 
@@ -74,11 +74,11 @@ The work is split into **4 sprints of 2 weeks**. Each person has their own secti
 
 | Task | Title | Wait for |
 | --- | --- | --- |
-| T-04 | Set up your laptop and make your first Pull Request | — |
-| T-06 | Password hashing | T-04 |
-| T-07 | User functions | Laith's T-05 |
-| T-08 | Sign-up and login rules ⚠️ Hamza's T-14 waits for this | T-06, T-07 |
-| T-15 | Notebook functions | Laith's T-05 |
+| T-04 | Set up your laptop and make your first Pull Request ✅ done | — |
+| T-06 | Password hashing ✅ done | T-04 |
+| T-07 | User functions ✅ done | Laith's T-05 |
+| T-08 | Sign-up and login rules ✅ done ⚠️ Hamza's T-14 waits for this | T-06, T-07 |
+| T-15 | Notebook functions ✅ done | Laith's T-05 |
 
 ### Sprint 2 · Nov 9 – Nov 22
 
