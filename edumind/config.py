@@ -58,6 +58,7 @@ MIN_SCORE = 0.30
 
 MAX_FILE_MB = 50
 MAX_PAGES = 500
+PDF_VIEW_ZOOM = 2  # how sharply the PDF viewer draws a page
 
 
 # --- Claude ---

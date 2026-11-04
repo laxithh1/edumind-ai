@@ -21,7 +21,7 @@ def _render_message(message: dict) -> None:
             st.markdown(message["content"])
         else:
             found = message["content"] != answerer.NOT_FOUND_TEXT
-            render_answer(message["content"], message["citations"], found=found)
+            render_answer(message["content"], message["citations"], key=f"message_{message['id']}", found=found)
 
 
 def _ask(user: dict, notebook_id: int, question: str) -> None:
