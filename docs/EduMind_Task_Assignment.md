@@ -44,15 +44,15 @@ The work is split into **4 sprints of 2 weeks**. Each person has their own secti
 
 | Task | Title | Wait for |
 | --- | --- | --- |
-| T-20 | Notebook three-panel layout ⚠️ Laith's T-21 and T-25 wait for this | Laith's T-13 |
-| T-19 | Notebooks screen | T-14, Laith's T-18 |
+| T-20 | Notebook three-panel layout ✅ done (MVP, built by Laith on dev) | Laith's T-13 |
+| T-19 | Notebooks screen ✅ done (MVP, built by Laith on dev) | T-14, Laith's T-18 |
 
 ### Sprint 3 · Nov 23 – Dec 6
 
 | Task | Title | Wait for |
 | --- | --- | --- |
 | T-37 | Evaluation question set: write the questions for **PDF B** (no coding) ⚠️ Laith's T-38 waits for this | — |
-| T-29 | Summary screen | Laith's T-25 and T-27, Tamer's T-26 |
+| T-29 | Summary screen ✅ done (MVP, built by Laith on dev) | Laith's T-25 and T-27, Tamer's T-26 |
 | T-32 | Choose which sources to use | Laith's T-21 |
 | T-33 | Clear chat history | Laith's T-31 |
 
@@ -84,16 +84,16 @@ The work is split into **4 sprints of 2 weeks**. Each person has their own secti
 
 | Task | Title | Wait for |
 | --- | --- | --- |
-| T-16 | Source and chunk functions ⚠️ do this first: Laith's T-18 waits for it | T-15 |
-| T-24 | Chat message functions ⚠️ Laith's T-25 waits for this | T-15 |
-| T-26 | Summary and quiz functions | T-15 |
+| T-16 | Source and chunk functions ✅ done (MVP, built by Laith on dev) | T-15 |
+| T-24 | Chat message functions ✅ done (MVP, built by Laith on dev) | T-15 |
+| T-26 | Summary and quiz functions ✅ done (MVP, built by Laith on dev) | T-15 |
 
 ### Sprint 3 · Nov 23 – Dec 6
 
 | Task | Title | Wait for |
 | --- | --- | --- |
 | T-37 | Evaluation question set: write the questions for **PDF A** (no coding) ⚠️ Laith's T-38 waits for this | — |
-| T-35 | Look and feel | Laith's T-13 |
+| T-35 | Look and feel ✅ done (MVP, built by Laith on dev) | Laith's T-13 |
 
 ### Sprint 4 · Dec 7 – deadline
 
@@ -125,21 +125,21 @@ The work is split into **4 sprints of 2 weeks**. Each person has their own secti
 
 | Task | Title | Wait for |
 | --- | --- | --- |
-| T-17 | FAISS vector store | Hamza's T-11 |
-| T-18 | Indexer: from upload to searchable ⚠️ Hamza's T-19 waits for this | Hamza's T-10, Tamer's T-16, T-17 |
-| T-21 | Sources panel: upload, progress, list, delete | T-18, Hamza's T-20 |
-| T-22 | Retriever | T-18 |
-| T-23 | Answers with citations | T-12, T-22 |
-| T-25 | Chat panel | Hamza's T-20, T-23, Tamer's T-24 |
+| T-17 | FAISS vector store ✅ done (MVP, built by Laith on dev) | Hamza's T-11 |
+| T-18 | Indexer: from upload to searchable ✅ done (MVP, built by Laith on dev) | Hamza's T-10, Tamer's T-16, T-17 |
+| T-21 | Sources panel: upload, progress, list, delete ✅ done (MVP, built by Laith on dev) | T-18, Hamza's T-20 |
+| T-22 | Retriever ✅ done (MVP, built by Laith on dev) | T-18 |
+| T-23 | Answers with citations ✅ done (MVP, built by Laith on dev) | T-12, T-22 |
+| T-25 | Chat panel ✅ done (MVP, built by Laith on dev) | Hamza's T-20, T-23, Tamer's T-24 |
 
 ### Sprint 3 · Nov 23 – Dec 6
 
 | Task | Title | Wait for |
 | --- | --- | --- |
-| T-27 | Summarizer ⚠️ Hamza's T-29 waits for this | T-12, Tamer's T-16 |
+| T-27 | Summarizer ✅ done (MVP, built by Laith on dev) | T-12, Tamer's T-16 |
 | T-31 | Follow-up questions and answer language ⚠️ Hamza's T-33 waits for this | T-23, T-25 |
-| T-28 | Quiz generator and grading | T-12, Tamer's T-16 |
-| T-30 | Quiz screen | T-25, T-28, Tamer's T-26 |
+| T-28 | Quiz generator and grading ✅ done (MVP, built by Laith on dev) | T-12, Tamer's T-16 |
+| T-30 | Quiz screen ✅ done (MVP, built by Laith on dev) | T-25, T-28, Tamer's T-26 |
 | T-37 | Evaluation question set: write the questions for **PDF C**, then merge all three (no coding) | — |
 | T-38 | Evaluation runner | T-23, T-37 |
 | T-41 | Report outline from the university template | The university template |
