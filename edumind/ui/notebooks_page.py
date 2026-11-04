@@ -27,8 +27,11 @@ def render_notebooks_page(user: dict) -> None:
 def _render_new_notebook_form(user: dict) -> None:
     """Form that creates a notebook."""
     with st.form("new_notebook", clear_on_submit=True):
-        name = st.text_input("Notebook name", placeholder="e.g. Databases", key="new_notebook_name")
-        submitted = st.form_submit_button("Create")
+        name_col, button_col = st.columns([5, 1], vertical_alignment="bottom")
+        name = name_col.text_input("Notebook name", placeholder="e.g. Databases", key="new_notebook_name")
+        submitted = button_col.form_submit_button(
+            "Create", type="primary", icon=":material/add:", width="stretch"
+        )
     if submitted:
         try:
             notebooks.create_notebook(user["id"], name)
@@ -42,17 +45,21 @@ def _render_card(user: dict, notebook: dict) -> None:
     """One notebook card with its Open, Rename and Delete buttons."""
     notebook_id = notebook["id"]
     with st.container(border=True):
-        st.markdown(f"**{notebook['name']}**")
+        st.markdown(f":material/menu_book: **{notebook['name']}**")
         st.caption(f"{notebook['source_count']} sources · updated {notebook['updated_at'][:10]}")
 
-        open_col, rename_col, delete_col = st.columns(3)
-        if open_col.button("Open", key=f"open_{notebook_id}"):
+        if st.button("Open", key=f"open_{notebook_id}", type="primary", width="stretch"):
             session.open_notebook(notebook_id)
             st.rerun()
-        if rename_col.button("Rename", key=f"rename_{notebook_id}"):
+        rename_col, delete_col = st.columns(2)
+        if rename_col.button(
+            "Rename", key=f"rename_{notebook_id}", type="tertiary", icon=":material/edit:", width="stretch"
+        ):
             session.set_ui_value(f"renaming_{notebook_id}", True)
             st.rerun()
-        if delete_col.button("Delete", key=f"delete_{notebook_id}"):
+        if delete_col.button(
+            "Delete", key=f"delete_{notebook_id}", type="tertiary", icon=":material/delete:", width="stretch"
+        ):
             session.set_ui_value(f"deleting_{notebook_id}", True)
             st.rerun()
 
@@ -68,8 +75,8 @@ def _render_rename_form(user: dict, notebook: dict) -> None:
     with st.form(f"rename_form_{notebook_id}"):
         new_name = st.text_input("New name", value=notebook["name"], key=f"rename_name_{notebook_id}")
         save_col, cancel_col = st.columns(2)
-        saved = save_col.form_submit_button("Save")
-        cancelled = cancel_col.form_submit_button("Cancel")
+        saved = save_col.form_submit_button("Save", type="primary", width="stretch")
+        cancelled = cancel_col.form_submit_button("Cancel", width="stretch")
     if saved:
         try:
             notebooks.rename_notebook(user["id"], notebook_id, new_name)
@@ -88,10 +95,10 @@ def _render_delete_confirm(user: dict, notebook: dict) -> None:
         f"Delete '{notebook['name']}' and all its files, chats, summaries and quizzes? This can't be undone."
     )
     yes_col, cancel_col = st.columns(2)
-    if yes_col.button("Yes, delete", key=f"delete_yes_{notebook_id}"):
+    if yes_col.button("Yes, delete", key=f"delete_yes_{notebook_id}", type="primary", width="stretch"):
         indexer.delete_notebook_data(user["id"], notebook_id)
         session.clear_ui_value(f"deleting_{notebook_id}")
         st.rerun()
-    if cancel_col.button("Cancel", key=f"delete_cancel_{notebook_id}"):
+    if cancel_col.button("Cancel", key=f"delete_cancel_{notebook_id}", width="stretch"):
         session.clear_ui_value(f"deleting_{notebook_id}")
         st.rerun()

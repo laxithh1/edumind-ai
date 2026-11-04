@@ -46,8 +46,16 @@ def render_summary_tool(user: dict, notebook_id: int) -> None:
         format_func=lambda source_id: file_names[source_id] if source_id else ALL_SOURCES,
         key=f"summary_source_{notebook_id}",
     )
-    length = st.radio("Length", ["Short", "Detailed"], horizontal=True, key=f"summary_length_{notebook_id}")
-    if st.button("Generate summary", key=f"summary_generate_{notebook_id}"):
+    length = st.segmented_control(
+        "Length", ["Short", "Detailed"], default="Short", required=True, key=f"summary_length_{notebook_id}"
+    )
+    if st.button(
+        "Generate summary",
+        key=f"summary_generate_{notebook_id}",
+        type="primary",
+        icon=":material/summarize:",
+        width="stretch",
+    ):
         try:
             _generate(user, notebook_id, chosen_id, length.lower())
         except EduMindError as error:

@@ -17,7 +17,8 @@ def render_citations(citations: list[Citation]) -> None:
         return
     st.caption(citation_line(citations))
     for citation in citations:
-        with st.expander(f"[{citation.number}] {citation.file_name} — page {citation.page_number}"):
+        label = f"[{citation.number}] {citation.file_name} — page {citation.page_number}"
+        with st.expander(label, icon=":material/format_quote:"):
             st.write(citation.text)
 
 
@@ -26,5 +27,5 @@ def render_answer(content: str, citations: list[Citation], found: bool = True) -
     if found:
         st.markdown(content)
     else:
-        st.info(content)
+        st.info(content, icon=":material/search_off:")
     render_citations(citations)

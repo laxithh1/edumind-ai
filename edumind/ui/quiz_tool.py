@@ -27,10 +27,20 @@ def _generate(user: dict, notebook_id: int, num_questions: int) -> None:
 
 def _render_start(user: dict, notebook_id: int) -> None:
     """Choose a quiz size and generate the quiz."""
-    size = st.radio(
-        "Number of questions", list(config.QUIZ_SIZES), horizontal=True, key=f"quiz_size_{notebook_id}"
+    size = st.segmented_control(
+        "Number of questions",
+        list(config.QUIZ_SIZES),
+        default=config.QUIZ_SIZES[0],
+        required=True,
+        key=f"quiz_size_{notebook_id}",
     )
-    if st.button("Generate quiz", key=f"quiz_generate_{notebook_id}"):
+    if st.button(
+        "Generate quiz",
+        key=f"quiz_generate_{notebook_id}",
+        type="primary",
+        icon=":material/quiz:",
+        width="stretch",
+    ):
         try:
             _generate(user, notebook_id, size)
         except EduMindError as error:
@@ -49,7 +59,7 @@ def _render_questions(user: dict, notebook_id: int, quiz: dict) -> None:
             key=f"quiz_{quiz['id']}_q{i}",
         )
         answers.append(choice)
-    if st.button("Submit answers", key=f"quiz_submit_{quiz['id']}"):
+    if st.button("Submit answers", key=f"quiz_submit_{quiz['id']}", type="primary", width="stretch"):
         score, total, correct = quiz_generator.grade_quiz(quiz["questions"], answers)
         study.save_attempt(user["id"], quiz["id"], answers, score, total)
         result = {"score": score, "total": total, "correct": correct}
@@ -59,17 +69,17 @@ def _render_questions(user: dict, notebook_id: int, quiz: dict) -> None:
 
 def _render_result(notebook_id: int, quiz: dict, result: dict) -> None:
     """Show the score, then what was right and why, and a button for a new quiz."""
-    st.metric("Score", f"{result['score']}/{result['total']}")
+    st.metric("Score", f"{result['score']}/{result['total']}", border=True)
     for i, (question, correct) in enumerate(zip(quiz["questions"], result["correct"]), start=1):
         st.markdown(f"**{i}. {question.question}**")
         if correct:
-            st.markdown("Correct")
+            st.markdown(":green[:material/check_circle: Correct]")
         else:
-            st.markdown(f"Wrong — correct answer: {question.options[question.correct_index]}")
+            st.markdown(f":red[:material/cancel: Wrong — correct answer:] {question.options[question.correct_index]}")
         st.caption(question.explanation)
         if question.citation:
             render_citations([question.citation])
-    if st.button("New quiz", key=f"quiz_new_{notebook_id}"):
+    if st.button("New quiz", key=f"quiz_new_{notebook_id}", icon=":material/refresh:", width="stretch"):
         session.clear_ui_value(f"active_quiz_{notebook_id}")
         session.clear_ui_value(f"quiz_result_{notebook_id}")
         st.rerun()
@@ -89,7 +99,7 @@ def _render_past_scores(user: dict, notebook_id: int) -> None:
         }
         for attempt in attempts
     ]
-    st.dataframe(rows, hide_index=True)
+    st.dataframe(rows, hide_index=True, alt="Past quiz scores")
 
 
 def render_quiz_tool(user: dict, notebook_id: int) -> None:

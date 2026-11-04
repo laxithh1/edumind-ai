@@ -1,10 +1,33 @@
 [theme]
 base = "light"
 primaryColor = "#3A4CC9"
-backgroundColor = "#F7F7F3"
-secondaryBackgroundColor = "#EEF0F8"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F2F4FB"
 textColor = "#1B1F3B"
-font = "sans serif"
+borderColor = "#DDE1F0"
+linkColor = "#3A4CC9"
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+baseRadius = "0.75rem"
+buttonRadius = "0.6rem"
+showWidgetBorder = true
+showSidebarBorder = false
+linkUnderline = false
+paddingTop = "1.5rem"
+paddingBottom = "1.5rem"
+headingFontSizes = ["2rem", "1.5rem", "1.15rem", "1rem", "0.9rem", "0.8rem"]
+headingFontWeights = [700, 700, 600, 600, 500, 500]
+metricValueFontWeight = 700
+dataframeBorderColor = "#DDE1F0"
+dataframeHeaderBackgroundColor = "#F2F4FB"
+
+[theme.sidebar]
+backgroundColor = "#1B1F3B"
+secondaryBackgroundColor = "#2A2F55"
+codeBackgroundColor = "#2A2F55"
+textColor = "#F7F8FC"
+borderColor = "#3F4470"
+primaryColor = "#5A6BE0"
+linkColor = "#B6BEFA"
 
 [client]
 toolbarMode = "minimal"

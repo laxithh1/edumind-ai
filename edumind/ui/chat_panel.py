@@ -10,9 +10,13 @@ from edumind.ui import session
 from edumind.ui.components import render_answer
 
 
+AVATARS = {"user": ":material/person:", "assistant": ":material/school:"}
+HISTORY_HEIGHT = 420  # pixels; leaves room for the question box inside the panel
+
+
 def _render_message(message: dict) -> None:
     """One saved message in a chat bubble."""
-    with st.chat_message(message["role"]):
+    with st.chat_message(message["role"], avatar=AVATARS[message["role"]]):
         if message["role"] == "user":
             st.markdown(message["content"])
         else:
@@ -23,7 +27,7 @@ def _render_message(message: dict) -> None:
 def _ask(user: dict, notebook_id: int, question: str) -> None:
     """Save the question, get the answer, save it and show the updated chat."""
     add_message(user["id"], notebook_id, "user", question)
-    with st.chat_message("user"):
+    with st.chat_message("user", avatar=AVATARS["user"]):
         st.markdown(question)
     with st.spinner("Searching your sources…"):
         answer = answerer.answer_question(
@@ -40,7 +44,7 @@ def render_chat_panel(user: dict, notebook_id: int) -> None:
         st.info("Upload a PDF to start asking questions.")
 
     messages = list_messages(user["id"], notebook_id)
-    history = st.container(height=520)
+    history = st.container(height=HISTORY_HEIGHT, border=False)
     with history:
         if not messages:
             st.caption("Ask anything about your files. Every answer shows the page it came from.")
@@ -48,7 +52,10 @@ def render_chat_panel(user: dict, notebook_id: int) -> None:
             _render_message(message)
 
     question = st.chat_input(
-        "Ask a question about your sources", key=f"chat_{notebook_id}", disabled=not has_sources
+        "Ask a question about your sources",
+        key=f"chat_{notebook_id}",
+        disabled=not has_sources,
+        submit_mode="disable",
     )
     if question:
         with history:

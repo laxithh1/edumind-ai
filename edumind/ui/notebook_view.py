@@ -7,6 +7,8 @@ from edumind.errors import EduMindError
 from edumind.ui import chat_panel, session, sources_panel, tools_panel
 from edumind.ui.safe import safe_render
 
+PANEL_HEIGHT = 590  # pixels; short enough to fit a 1280x720 projector without page scrolling
+
 
 def render_notebook_view(user: dict, notebook_id: int) -> None:
     """Show the notebook title and its three panels."""
@@ -19,18 +21,19 @@ def render_notebook_view(user: dict, notebook_id: int) -> None:
             st.rerun()
         return
 
-    if st.button("← All notebooks"):
-        session.close_notebook()
-        st.rerun()
-    st.title(notebook["name"])
+    with st.container(horizontal=True, vertical_alignment="center", gap="medium"):
+        if st.button("← All notebooks", type="tertiary"):
+            session.close_notebook()
+            st.rerun()
+        st.title(notebook["name"], icon=":material/menu_book:", width="content")
 
-    left, middle, right = st.columns([1, 2, 1.2], gap="large")
-    with left:
-        st.subheader("Sources")
+    left, middle, right = st.columns([1, 2, 1.2])
+    with left.container(border=True, height=PANEL_HEIGHT):
+        st.subheader("Sources", icon=":material/folder_open:")
         safe_render("Sources", sources_panel.render_sources_panel, user, notebook_id)
-    with middle:
-        st.subheader("Chat")
+    with middle.container(border=True, height=PANEL_HEIGHT):
+        st.subheader("Chat", icon=":material/forum:")
         safe_render("Chat", chat_panel.render_chat_panel, user, notebook_id)
-    with right:
-        st.subheader("Study tools")
+    with right.container(border=True, height=PANEL_HEIGHT):
+        st.subheader("Study tools", icon=":material/school:")
         safe_render("Study tools", tools_panel.render_tools_panel, user, notebook_id)

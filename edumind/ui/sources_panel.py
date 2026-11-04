@@ -4,6 +4,7 @@ from typing import Callable
 
 import streamlit as st
 
+from edumind import config
 from edumind.db.sources import list_sources
 from edumind.errors import EduMindError
 from edumind.rag import indexer
@@ -42,8 +43,12 @@ def _make_progress_bar(name: str) -> Callable[[float, str], None]:
 
 def _status_label(source: dict) -> str:
     """The words shown for a source's status."""
-    labels = {"ready": "Ready", "processing": "Processing…", "no_text": "No text (scanned PDF)"}
-    return labels.get(source["status"], f"Failed: {source['error_message']}")
+    labels = {
+        "ready": ":green[Ready]",
+        "processing": ":blue[Processing…]",
+        "no_text": ":orange[No text (scanned PDF)]",
+    }
+    return labels.get(source["status"], f":red[Failed: {source['error_message']}]")
 
 
 def _render_upload(user: dict, notebook_id: int) -> None:
@@ -51,9 +56,20 @@ def _render_upload(user: dict, notebook_id: int) -> None:
     counter_key = f"uploader_counter_{notebook_id}"
     counter = session.get_ui_value(counter_key, 0)
     files = st.file_uploader(
-        "Add PDFs", type=["pdf"], accept_multiple_files=True, key=f"uploader_{notebook_id}_{counter}"
+        "Add PDFs",
+        type=["pdf"],
+        accept_multiple_files=True,
+        key=f"uploader_{notebook_id}_{counter}",
+        max_upload_size=config.MAX_FILE_MB,
     )
-    if st.button("Add to notebook", disabled=not files, key=f"add_sources_{notebook_id}"):
+    if st.button(
+        "Add to notebook",
+        disabled=not files,
+        key=f"add_sources_{notebook_id}",
+        type="primary",
+        icon=":material/upload:",
+        width="stretch",
+    ):
         chosen = [(file.name, file.getvalue()) for file in files]
         results = process_uploads(user["id"], notebook_id, chosen, _make_progress_bar)
         session.set_ui_value(f"upload_results_{notebook_id}", results)
@@ -76,24 +92,25 @@ def _render_results(notebook_id: int) -> None:
 def _render_source(user: dict, notebook_id: int, source: dict) -> None:
     """One source with its status and a Delete button that asks first."""
     source_id = source["id"]
-    st.markdown(f"**{source['file_name']}**")
-    st.caption(f"{source['page_count']} pages · {_status_label(source)}")
-
     confirm_key = f"confirm_remove_{source_id}"
-    if not session.get_ui_value(confirm_key):
-        if st.button("Delete", key=f"remove_{source_id}"):
-            session.set_ui_value(confirm_key, True)
+    with st.container(border=True):
+        st.markdown(f":material/description: **{source['file_name']}**")
+        st.caption(f"{source['page_count']} pages · {_status_label(source)}")
+
+        if not session.get_ui_value(confirm_key):
+            if st.button("Delete", key=f"remove_{source_id}", type="tertiary", icon=":material/delete:"):
+                session.set_ui_value(confirm_key, True)
+                st.rerun()
+            return
+        yes_col, cancel_col = st.columns(2)
+        if yes_col.button("Yes, remove", key=f"remove_yes_{source_id}", type="primary", width="stretch"):
+            indexer.remove_source(user["id"], source_id)
+            session.clear_ui_value(confirm_key)
+            session.clear_ui_value(f"upload_results_{notebook_id}")
             st.rerun()
-        return
-    yes_col, cancel_col = st.columns(2)
-    if yes_col.button("Yes, remove", key=f"remove_yes_{source_id}"):
-        indexer.remove_source(user["id"], source_id)
-        session.clear_ui_value(confirm_key)
-        session.clear_ui_value(f"upload_results_{notebook_id}")
-        st.rerun()
-    if cancel_col.button("Cancel", key=f"remove_cancel_{source_id}"):
-        session.clear_ui_value(confirm_key)
-        st.rerun()
+        if cancel_col.button("Cancel", key=f"remove_cancel_{source_id}", width="stretch"):
+            session.clear_ui_value(confirm_key)
+            st.rerun()
 
 
 def render_sources_panel(user: dict, notebook_id: int) -> None:

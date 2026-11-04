@@ -86,7 +86,7 @@ def test_submit_shows_score(indexed: tuple[int, int]) -> None:
     assert not at.exception
     assert at.metric[0].value == "3/5"
     texts = [md.value for md in at.markdown]
-    assert "Correct" in texts
+    assert any("Correct" in text for text in texts)
     assert any("Wrong — correct answer:" in text for text in texts)
 
 

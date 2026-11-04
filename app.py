@@ -10,7 +10,13 @@ from edumind.ui.notebook_view import render_notebook_view
 from edumind.ui.notebooks_page import render_notebooks_page
 from edumind.ui.safe import safe_render
 
-st.set_page_config(page_title="EduMind AI", page_icon="📘", layout="wide")
+st.set_page_config(
+    page_title="EduMind AI",
+    page_icon=":material/school:",
+    layout="wide",
+    # The three notebook panels need the room; the sidebar can still be opened by hand.
+    initial_sidebar_state="collapsed" if session.get_open_notebook() is not None else "expanded",
+)
 
 
 @st.cache_resource
@@ -31,10 +37,11 @@ def main() -> None:
 
     user = session.current_user()
     with st.sidebar:
-        st.title(config.APP_NAME)
+        st.title(config.APP_NAME, icon=":material/school:")
         st.caption("Answers only from your own course files.")
-        st.write(f"Logged in as {user['first_name']}")
-        if st.button("Log out"):
+        st.space("small")
+        st.markdown(f":material/person: Logged in as {user['first_name']}")
+        if st.button("Log out", icon=":material/logout:", width="stretch"):
             session.logout()
             st.rerun()
 
