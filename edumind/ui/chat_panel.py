@@ -46,7 +46,7 @@ def render_chat_panel(user: dict, notebook_id: int) -> None:
         st.info("Upload a PDF to start asking questions.")
 
     messages = list_messages(user["id"], notebook_id)
-    history = st.container(height=HISTORY_HEIGHT, border=False)
+    history = st.container(height=HISTORY_HEIGHT, border=False, key="chat_history")
     with history:
         if not messages:
             st.caption("Ask anything about your files. Every answer shows the page it came from.")

@@ -31,7 +31,7 @@
   font-weight: 700;
   letter-spacing: -0.02em;
 }
-.lp-brand svg { width: 2.4rem; height: 2.4rem; }
+.lp-brand img { width: 2.5rem; height: 2.5rem; filter: drop-shadow(0 8px 14px rgba(91, 75, 255, 0.45)); }
 .lp-brand em { font-style: normal; font-weight: 400; opacity: 0.7; }
 
 .lp-title {
@@ -93,7 +93,7 @@
   border-radius: 1rem;
   background: rgba(18, 184, 196, 0.16);
 }
-.lp-chat { padding: 1.1rem 1.1rem 0.9rem; min-height: 10.6rem; }
+.lp-chat { position: relative; padding: 1.3rem 1.1rem 1.1rem; min-height: 11.4rem; }
 .lp-msg { max-width: 88%; padding: 0.65rem 0.9rem; line-height: 1.45; }
 .lp-q {
   width: fit-content;
@@ -159,6 +159,8 @@
   font-weight: 700;
 }
 .lp-page p { margin: 0 0 0.45rem; color: #55527A; }
+.lp-page h4 + p ~ h4 { margin-top: 0.8rem; }
+.lp-pageno { margin-top: 0.7rem; color: #8D8AAE; font-size: 0.74rem; text-align: right; }
 .lp-page .lp-key { color: #17143D; font-weight: 500; }
 .lp-sweep {
   padding: 0.08em 0.15em;
@@ -211,6 +213,9 @@
 }
 .lp-card p { margin: 0; padding: 0 1.2rem 1.2rem; line-height: 1.5; opacity: 0.74; }
 .lp-demo {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   height: 12.2rem;
   padding: 1rem 1.1rem;
   overflow: hidden;

@@ -1,5 +1,6 @@
 """The look of the app: logo files, the design system's CSS, and small decorative pieces."""
 
+import base64
 from pathlib import Path
 
 import streamlit as st
@@ -26,9 +27,10 @@ def apply_landing_theme() -> None:
     st.html(_css("landing.css"))
 
 
-def logo_mark_svg() -> str:
-    """The logo mark as inline SVG."""
-    return LOGO_MARK_SVG.read_text(encoding="utf-8")
+def logo_mark_img() -> str:
+    """The logo mark as an <img> tag. st.html removes inline SVG, so the file is embedded as data."""
+    data = base64.b64encode(LOGO_MARK_SVG.read_bytes()).decode("ascii")
+    return f'<img src="data:image/svg+xml;base64,{data}" alt="" width="40" height="40">'
 
 
 def render_app_logo() -> None:

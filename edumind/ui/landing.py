@@ -10,7 +10,7 @@ def render_intro() -> None:
     """The logo, the headline and the one-line promise."""
     st.html(
         f"""
-        <div class="lp-brand">{style.logo_mark_svg()}<span>EduMind <em>AI</em></span></div>
+        <div class="lp-brand">{style.logo_mark_img()}<span>EduMind <em>AI</em></span></div>
         <h1 class="lp-title">Ask your notes anything. <span class="lp-stroke">See exactly where</span> the answer came from.</h1>
         <p class="lp-lead">Upload your course PDFs. EduMind answers only from them and highlights the sentence
         behind every answer, so you can check it in one click.</p>
@@ -36,7 +36,11 @@ def render_product_screen() -> None:
             <h4>Chapter 2 (continued)</h4>
             <p>A table is only useful if we can refer to one particular row without any confusion.</p>
             <p class="lp-key"><span class="lp-sweep">A primary key uniquely identifies each row in a table.</span></p>
-            <p>In the Student table, student_id is the primary key. No two rows can have the same value.</p>
+            <p>In the Student table from the previous page, student_id is the primary key. No two rows can have the same value in that column, and the value can never be NULL.</p>
+            <p>The DBMS checks both rules and refuses any change that would break them.</p>
+            <h4>Choosing a primary key</h4>
+            <p>It should be unique now and stay unique in the future, and it should rarely change once it has been assigned.</p>
+            <div class="lp-pageno">sample.pdf, page 5 of 12</div>
           </div>
         </div>
         """

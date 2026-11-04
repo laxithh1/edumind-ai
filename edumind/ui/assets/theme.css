@@ -31,6 +31,14 @@ h1, h2, h3 { letter-spacing: -0.022em; }
   filter: brightness(1.08);
   box-shadow: 0 12px 28px -10px rgba(91, 75, 255, 0.9);
 }
+[data-testid="stBaseButton-primary"]:disabled,
+[data-testid="stBaseButton-primary"]:disabled:hover {
+  transform: none;
+  filter: none;
+  box-shadow: none;
+  color: color-mix(in srgb, currentColor 55%, transparent);
+  background: color-mix(in srgb, #5B4BFF 12%, transparent);
+}
 button:focus-visible, [role="tab"]:focus-visible, a:focus-visible {
   outline: 2px solid #12B8C4;
   outline-offset: 2px;
@@ -78,7 +86,7 @@ button:focus-visible, [role="tab"]:focus-visible, a:focus-visible {
 .home-hero-lines i:nth-child(3) { width: 92%; }
 .home-hero-lines i:nth-child(4) { width: 60%; }
 
-[data-testid="stForm"] {
+.st-key-new_notebook_box [data-testid="stForm"] {
   border-radius: 1.1rem;
   background: color-mix(in srgb, currentColor 3%, transparent);
 }
@@ -131,12 +139,20 @@ button:focus-visible, [role="tab"]:focus-visible, a:focus-visible {
 .st-key-page_head { align-items: center; }
 .st-key-page_head h1 { font-size: 1.9rem; padding: 0; }
 
+/* The panels and the chat history grow with the screen; the Python heights are the minimum. */
 .st-key-panel_sources, .st-key-panel_chat, .st-key-panel_tools {
+  height: max(590px, calc(100vh - 142px)) !important;
   border-radius: 1.35rem !important;
   background: color-mix(in srgb, currentColor 2.5%, transparent);
   backdrop-filter: blur(10px);
   box-shadow: 0 24px 50px -38px rgba(30, 20, 120, 0.7);
 }
+
+.st-key-chat_history { height: max(420px, calc(100vh - 312px)) !important; }
+
+/* Citation row: the passage on the left, the highlighter button on the right */
+[class*="st-key-citation_"] { align-items: flex-start; }
+[class*="st-key-citation_"] [data-testid="stExpander"] { flex: 1 1 13rem; min-width: 13rem; }
 
 /* Chat bubbles */
 [class*="st-key-bubble_user_"] [data-testid="stChatMessage"] {
@@ -178,8 +194,8 @@ button:focus-visible, [role="tab"]:focus-visible, a:focus-visible {
 
 /* The signature: citations look like a stroke of highlighter */
 [class*="st-key-open_pdf_"] button {
-  padding: 0.12rem 0.75rem;
-  min-height: 1.85rem;
+  padding: 0.4rem 0.75rem;
+  min-height: 2.5rem;
   color: #17143D !important;
   font-weight: 600;
   background: #FFE14D;

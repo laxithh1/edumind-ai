@@ -22,15 +22,16 @@ def render_citations(citations: list[Citation], key: str) -> None:
     st.caption(citation_line(citations))
     for citation in citations:
         label = f"[{citation.number}] {citation.file_name} — page {citation.page_number}"
-        with st.expander(label, icon=":material/format_quote:"):
-            st.write(citation.text)
-        if st.button(
-            f"Open PDF at page {citation.page_number}",
-            key=f"open_pdf_{key}_{citation.number}",
-            type="tertiary",
-            icon=":material/picture_as_pdf:",
-        ):
-            pdf_dialog.open_citation(citation)
+        with st.container(horizontal=True, gap="small", key=f"citation_{key}_{citation.number}"):
+            with st.expander(label, icon=":material/format_quote:"):
+                st.write(citation.text)
+            if st.button(
+                f"Open PDF at page {citation.page_number}",
+                key=f"open_pdf_{key}_{citation.number}",
+                type="tertiary",
+                icon=":material/ink_highlighter:",
+            ):
+                pdf_dialog.open_citation(citation)
 
 
 def render_answer(content: str, citations: list[Citation], key: str, found: bool = True) -> None:
