@@ -78,7 +78,7 @@ def _render_result(notebook_id: int, quiz: dict, result: dict) -> None:
             st.markdown(f":red[:material/cancel: Wrong — correct answer:] {question.options[question.correct_index]}")
         st.caption(question.explanation)
         if question.citation:
-            render_citations([question.citation])
+            render_citations([question.citation], key=f"quiz_{quiz['id']}_q{i}")
     if st.button("New quiz", key=f"quiz_new_{notebook_id}", icon=":material/refresh:", width="stretch"):
         session.clear_ui_value(f"active_quiz_{notebook_id}")
         session.clear_ui_value(f"quiz_result_{notebook_id}")

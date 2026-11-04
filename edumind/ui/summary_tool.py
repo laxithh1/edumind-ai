@@ -64,7 +64,7 @@ def render_summary_tool(user: dict, notebook_id: int) -> None:
     summaries = study.list_summaries(user["id"], notebook_id)
     if not summaries:
         return
-    render_answer(summaries[0]["content"], summaries[0]["citations"])
+    render_answer(summaries[0]["content"], summaries[0]["citations"], key=f"summary_{summaries[0]['id']}")
     if len(summaries) > 1:
         st.markdown("**Previous summaries**")
     for summary in summaries[1:]:
