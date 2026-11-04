@@ -152,7 +152,7 @@ button:focus-visible, [role="tab"]:focus-visible, a:focus-visible {
 
 /* Citation row: the passage on the left, the highlighter button on the right */
 [class*="st-key-citation_"] { align-items: flex-start; }
-[class*="st-key-citation_"] [data-testid="stExpander"] { flex: 1 1 13rem; min-width: 13rem; }
+[class*="st-key-citation_"] > :first-child { flex: 1 1 13rem; min-width: 13rem; }
 
 /* Chat bubbles */
 [class*="st-key-bubble_user_"] [data-testid="stChatMessage"] {
