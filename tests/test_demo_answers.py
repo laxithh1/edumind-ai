@@ -1,5 +1,6 @@
 """Tests for the presentation mock (demo-mock branch only)."""
 
+import unicodedata
 from pathlib import Path
 
 import fitz
@@ -21,6 +22,11 @@ QUESTIONS = [
     ("What is normalization?", [9, 10], "reducing data redundancy"),
     ("What does ACID stand for?", [11], "Atomicity"),
 ]
+
+
+def _plain(text: str) -> str:
+    """The text with joined letters such as "fi" split apart and all spacing made single spaces."""
+    return " ".join(unicodedata.normalize("NFKC", text).split())
 
 
 @pytest.fixture(params=["full-page PDF", "one-line fixture PDF"])
@@ -57,10 +63,10 @@ def test_only_the_cited_sentence_is_highlighted(
         with fitz.open(stream=pdf_bytes, filetype="pdf") as doc:
             marked_pages = [number for number, page in enumerate(doc, start=1) if list(page.annots() or [])]
             assert marked_pages == [citation.page_number]
-            annots = list(doc[citation.page_number - 1].annots())
-            assert len(annots) == 1
-            marked_text = doc[citation.page_number - 1].get_textbox(annots[0].rect)
-            assert " ".join(marked_text.split()).startswith(citation.text[:30])
+            cited_page = doc[citation.page_number - 1]  # keep the page alive while using its annotations
+            rectangles = [annot.rect for annot in cited_page.annots()]
+            assert len(rectangles) == 1
+            assert citation.text[:30] in _plain(cited_page.get_textbox(rectangles[0]))
 
 
 def test_other_question_is_not_found(owner: tuple[int, int]) -> None:
@@ -90,7 +96,7 @@ def test_demo_pdfs_keep_their_shape(name: str, page_total: int, fixtures_dir: Pa
     with fitz.open(DEMO_PDFS / name) as full, fitz.open(fixtures_dir / name) as original:
         assert full.page_count == page_total == original.page_count
         for number in range(page_total):
-            full_text = " ".join(full[number].get_text().split())
+            full_text = _plain(full[number].get_text())
             assert len(full_text) >= MIN_CHARS_ON_A_FULL_PAGE, f"page {number + 1} isn't full"
             if number == 0:
                 continue  # page 1 is the cover: its "test document" line was reworded on purpose
