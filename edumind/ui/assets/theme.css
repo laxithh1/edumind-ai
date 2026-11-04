@@ -140,15 +140,22 @@ button:focus-visible, [role="tab"]:focus-visible, a:focus-visible {
 .st-key-page_head h1 { font-size: 1.9rem; padding: 0; }
 
 /* The panels and the chat history grow with the screen; the Python heights are the minimum. */
+:has(> .st-key-panel_sources), :has(> .st-key-panel_chat), :has(> .st-key-panel_tools),
 .st-key-panel_sources, .st-key-panel_chat, .st-key-panel_tools {
-  height: max(590px, calc(100vh - 142px)) !important;
+  height: max(590px, calc(100vh - 150px)) !important;
+  max-height: none !important;
+}
+.st-key-panel_sources, .st-key-panel_chat, .st-key-panel_tools {
   border-radius: 1.35rem !important;
   background: color-mix(in srgb, currentColor 2.5%, transparent);
   backdrop-filter: blur(10px);
   box-shadow: 0 24px 50px -38px rgba(30, 20, 120, 0.7);
 }
 
-.st-key-chat_history { height: max(420px, calc(100vh - 312px)) !important; }
+:has(> .st-key-chat_history), .st-key-chat_history {
+  height: max(420px, calc(100vh - 320px)) !important;
+  max-height: none !important;
+}
 
 /* Citation row: the passage on the left, the highlighter button on the right */
 [class*="st-key-citation_"] { align-items: flex-start; }
