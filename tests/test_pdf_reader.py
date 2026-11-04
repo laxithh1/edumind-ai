@@ -1,7 +1,9 @@
 """extract_pages reads every page with the right page number and rejects bad files clearly."""
 
+import io
 from pathlib import Path
 
+import fitz
 import pytest
 
 from edumind import config
@@ -59,3 +61,23 @@ def test_file_too_large_raises(fixtures_dir: Path, monkeypatch: pytest.MonkeyPat
     with pytest.raises(EduMindError) as info:
         extract_pages(fixtures_dir / "sample.pdf")
     assert "is larger than" in info.value.user_message
+
+
+def test_ligatures_are_expanded(tmp_path: Path) -> None:
+    """Joined letters like the "fi" in a typeset PDF come back as normal letters."""
+    memory = io.BytesIO()
+    writer = fitz.DocumentWriter(memory)
+    story = fitz.Story(html="<p>A primary key uniquely identifies each row in a table of the office.</p>")
+    story.place(fitz.Rect(50, 50, 500, 700))
+    device = writer.begin_page(fitz.paper_rect("a4"))
+    story.draw(device)
+    writer.end_page()
+    writer.close()
+    path = tmp_path / "ligatures.pdf"
+    path.write_bytes(memory.getvalue())
+
+    text = extract_pages(path)[0].text
+    assert "identifies" in text
+    assert "office" in text
+    assert "ﬁ" not in text
+    assert "ﬃ" not in text

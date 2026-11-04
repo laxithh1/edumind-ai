@@ -11,6 +11,8 @@ from edumind.errors import EduMindError, NoTextError, log_info
 from edumind.models import PageText
 
 MIN_TEXT_CHARS = 20  # fewer non-space characters than this in the whole file means "scanned"
+# Normal text extraction, except joined letters such as the "fi" in typeset PDFs become plain letters.
+TEXT_FLAGS = fitz.TEXTFLAGS_TEXT & ~fitz.TEXT_PRESERVE_LIGATURES
 
 
 def clean_text(raw: str) -> str:
@@ -48,7 +50,7 @@ def extract_pages(file_path: str | Path) -> list[PageText]:
             )
         # Empty pages are kept with text "" so page numbers stay correct.
         pages = [
-            PageText(page_number=index + 1, text=clean_text(page.get_text("text")))
+            PageText(page_number=index + 1, text=clean_text(page.get_text("text", flags=TEXT_FLAGS)))
             for index, page in enumerate(doc)
         ]
 
