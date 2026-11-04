@@ -140,6 +140,9 @@ button:focus-visible, [role="tab"]:focus-visible, a:focus-visible {
 .st-key-page_head h1 { font-size: 1.9rem; padding: 0; }
 
 /* The panels and the chat history grow with the screen; the Python heights are the minimum. */
+:has(> .st-key-panel_sources), :has(> .st-key-panel_chat), :has(> .st-key-panel_tools) {
+  flex: 0 0 auto !important; /* Streamlit fixes the height through flex-basis here */
+}
 :has(> .st-key-panel_sources), :has(> .st-key-panel_chat), :has(> .st-key-panel_tools),
 .st-key-panel_sources, .st-key-panel_chat, .st-key-panel_tools {
   height: max(590px, calc(100vh - 150px)) !important;
@@ -152,6 +155,7 @@ button:focus-visible, [role="tab"]:focus-visible, a:focus-visible {
   box-shadow: 0 24px 50px -38px rgba(30, 20, 120, 0.7);
 }
 
+:has(> .st-key-chat_history) { flex: 0 0 auto !important; }
 :has(> .st-key-chat_history), .st-key-chat_history {
   height: max(420px, calc(100vh - 320px)) !important;
   max-height: none !important;
