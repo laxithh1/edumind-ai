@@ -2,44 +2,65 @@
 
 from pathlib import Path
 
+import fitz
 import pytest
 
 from edumind.db.connection import init_db
 from edumind.db.notebooks import create_notebook
 from edumind.db.users import create_user
 from edumind.errors import EduMindError
-from edumind.rag import answerer, indexer
+from edumind.rag import answerer, indexer, pdf_viewer
+
+DEMO_PDFS = Path(__file__).parent.parent / "sample_data" / "demo_pdfs"
+MIN_CHARS_ON_A_FULL_PAGE = 900
+
+QUESTIONS = [
+    ("What is a database?", [2, 3], "organized collection of data"),
+    ("What is the difference between a primary key and a foreign key?", [5, 6], "uniquely identifies"),
+    ("Which SQL statements read and change data?", [7, 8], "SELECT statement"),
+    ("What is normalization?", [9, 10], "reducing data redundancy"),
+    ("What does ACID stand for?", [11], "Atomicity"),
+]
 
 
-@pytest.fixture
-def owner(tmp_data: Path, fixtures_dir: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[int, int]:
-    """Demo mode on, and a user with sample.pdf indexed. Returns (user id, notebook id)."""
+@pytest.fixture(params=["full-page PDF", "one-line fixture PDF"])
+def owner(request: pytest.FixtureRequest, tmp_data: Path, fixtures_dir: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[int, int]:
+    """Demo mode on, and a user with a sample.pdf indexed. Returns (user id, notebook id)."""
     monkeypatch.setenv("EDUMIND_DEMO_MODE", "1")
     init_db()
     user_id = create_user("Sara", "sara@example.com", "hash")
     notebook_id = create_notebook(user_id, "Databases")
-    indexer.index_source(user_id, notebook_id, "sample.pdf", (fixtures_dir / "sample.pdf").read_bytes())
+    folder = DEMO_PDFS if request.param == "full-page PDF" else fixtures_dir
+    indexer.index_source(user_id, notebook_id, "sample.pdf", (folder / "sample.pdf").read_bytes())
     return user_id, notebook_id
 
 
-@pytest.mark.parametrize(
-    ("question", "pages", "phrase_on_first_page"),
-    [
-        ("What is a database?", [2, 3], "organized collection of data"),
-        ("What is the difference between a primary key and a foreign key?", [5, 6], "uniquely identifies"),
-        ("Which SQL statements read and change data?", [7, 8], "SELECT statement"),
-        ("What is normalization?", [9, 10], "reducing data redundancy"),
-        ("What does ACID stand for?", [11], "Atomicity"),
-    ],
-)
+@pytest.mark.parametrize(("question", "pages", "phrase_on_first_page"), QUESTIONS)
 def test_scripted_question(owner: tuple[int, int], question: str, pages: list[int], phrase_on_first_page: str) -> None:
-    """Each of the 5 questions is answered and cites the real passage from the right pages."""
+    """Each of the 5 questions is answered and cites the real sentence from the right pages."""
     answer = answerer.answer_question(*owner, question)
     assert answer.found is True
     assert [citation.page_number for citation in answer.citations] == pages
     assert phrase_on_first_page in answer.citations[0].text
     for citation in answer.citations:
         assert f"[{citation.number}]" in answer.text
+
+
+@pytest.mark.parametrize(("question", "pages", "phrase_on_first_page"), QUESTIONS)
+def test_only_the_cited_sentence_is_highlighted(
+    owner: tuple[int, int], question: str, pages: list[int], phrase_on_first_page: str
+) -> None:
+    """Every citation highlights its sentence, on its page, and nothing else."""
+    path = pdf_viewer.find_source_path(*owner, "sample.pdf")
+    for citation in answerer.answer_question(*owner, question).citations:
+        pdf_bytes = pdf_viewer.highlighted_pdf(path, citation.page_number, citation.text)
+        with fitz.open(stream=pdf_bytes, filetype="pdf") as doc:
+            marked_pages = [number for number, page in enumerate(doc, start=1) if list(page.annots() or [])]
+            assert marked_pages == [citation.page_number]
+            annots = list(doc[citation.page_number - 1].annots())
+            assert len(annots) == 1
+            marked_text = doc[citation.page_number - 1].get_textbox(annots[0].rect)
+            assert " ".join(marked_text.split()).startswith(citation.text[:30])
 
 
 def test_other_question_is_not_found(owner: tuple[int, int]) -> None:
@@ -61,3 +82,17 @@ def test_other_user_blocked(owner: tuple[int, int]) -> None:
     other = create_user("Ali", "ali@example.com", "hash")
     with pytest.raises(EduMindError, match="Notebook not found."):
         answerer.answer_question(other, owner[1], "What does ACID stand for?")
+
+
+@pytest.mark.parametrize(("name", "page_total"), [("sample.pdf", 12), ("second.pdf", 3)])
+def test_demo_pdfs_keep_their_shape(name: str, page_total: int, fixtures_dir: Path) -> None:
+    """Same page count as the fixtures, every page full, every original line on its original page."""
+    with fitz.open(DEMO_PDFS / name) as full, fitz.open(fixtures_dir / name) as original:
+        assert full.page_count == page_total == original.page_count
+        for number in range(page_total):
+            full_text = " ".join(full[number].get_text().split())
+            assert len(full_text) >= MIN_CHARS_ON_A_FULL_PAGE, f"page {number + 1} isn't full"
+            if number == 0:
+                continue  # page 1 is the cover: its "test document" line was reworded on purpose
+            for line in original[number].get_text().splitlines():
+                assert line.strip() in full_text, f"page {number + 1} lost: {line}"
