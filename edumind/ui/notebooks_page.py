@@ -5,14 +5,15 @@ import streamlit as st
 from edumind.db import notebooks
 from edumind.errors import EduMindError
 from edumind.rag import indexer
-from edumind.ui import session
-
-CARD_COLORS = ("blue", "violet", "orange", "green")
+from edumind.ui import session, style
 
 
 def render_notebooks_page(user: dict) -> None:
-    """Show the new notebook form and a grid of the student's notebooks."""
-    st.header(f"Hi {user['first_name']}", divider="rainbow")
+    """Show the welcome banner, the new notebook form and a grid of the student's notebooks."""
+    with st.container(key="home_hero"):
+        st.header(f"Hi {user['first_name']}")
+        st.caption("Pick up where you left off, or start a notebook for a new course.")
+        style.render_home_hero_art()
     st.subheader("Your notebooks")
     _render_new_notebook_form(user)
 
@@ -23,7 +24,7 @@ def render_notebooks_page(user: dict) -> None:
     columns = st.columns(3)
     for position, notebook in enumerate(items):
         with columns[position % 3]:
-            _render_card(user, notebook, CARD_COLORS[position % len(CARD_COLORS)])
+            _render_card(user, notebook, position)
 
 
 def _render_new_notebook_form(user: dict) -> None:
@@ -43,11 +44,12 @@ def _render_new_notebook_form(user: dict) -> None:
         st.rerun()
 
 
-def _render_card(user: dict, notebook: dict, color: str) -> None:
-    """One notebook card with a colored icon and its Open, Rename and Delete buttons."""
+def _render_card(user: dict, notebook: dict, position: int) -> None:
+    """One notebook card with a colored cover and its Open, Rename and Delete buttons."""
     notebook_id = notebook["id"]
-    with st.container(border=True):
-        st.markdown(f":{color}[:material/menu_book:] **{notebook['name']}**")
+    with st.container(border=True, key=f"nbcard_{notebook_id}"):
+        style.render_notebook_cover(position)
+        st.markdown(f"**{notebook['name']}**")
         st.caption(f"{notebook['source_count']} sources · updated {notebook['updated_at'][:10]}")
 
         if st.button("Open", key=f"open_{notebook_id}", type="primary", width="stretch"):

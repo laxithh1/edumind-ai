@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="EduMind logo">
+  <defs>
+    <linearGradient id="edumind-mark" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#5B4BFF"/>
+      <stop offset="1" stop-color="#12B8C4"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="17" fill="url(#edumind-mark)"/>
+  <rect x="16" y="15" width="7.5" height="34" rx="3.75" fill="#FFFFFF"/>
+  <rect x="16" y="15" width="32" height="7.5" rx="3.75" fill="#FFFFFF"/>
+  <rect x="16" y="41.5" width="32" height="7.5" rx="3.75" fill="#FFFFFF"/>
+  <rect x="26" y="27.5" width="23" height="9" rx="2.5" fill="#FFE14D"/>
+</svg>

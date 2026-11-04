@@ -93,8 +93,8 @@ def _render_source(user: dict, notebook_id: int, source: dict) -> None:
     """One source with its status and a Delete button that asks first."""
     source_id = source["id"]
     confirm_key = f"confirm_remove_{source_id}"
-    with st.container(border=True):
-        st.markdown(f":blue[:material/description:] **{source['file_name']}**")
+    with st.container(border=True, key=f"source_card_{source_id}"):
+        st.markdown(f":material/description: **{source['file_name']}**")
         st.caption(f"{source['page_count']} pages · {_status_label(source)}")
 
         if not session.get_ui_value(confirm_key):

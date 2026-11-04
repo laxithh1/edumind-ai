@@ -1,67 +1,68 @@
 [theme]
 primaryColor = "#3A4CC9"
 font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
-baseRadius = "0.75rem"
-buttonRadius = "0.6rem"
+headingFont = "'Bricolage Grotesque':https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&display=swap"
+baseRadius = "0.85rem"
+buttonRadius = "0.7rem"
 showWidgetBorder = true
 showSidebarBorder = false
 linkUnderline = false
-paddingTop = "1.5rem"
+paddingTop = "1.25rem"
 paddingBottom = "1.5rem"
-headingFontSizes = ["2rem", "1.5rem", "1.15rem", "1rem", "0.9rem", "0.8rem"]
-headingFontWeights = [700, 700, 600, 600, 500, 500]
+headingFontSizes = ["2.2rem", "1.6rem", "1.2rem", "1rem", "0.9rem", "0.8rem"]
+headingFontWeights = [700, 700, 700, 600, 500, 500]
 metricValueFontWeight = 700
 
 [theme.light]
-primaryColor = "#3A4CC9"
-backgroundColor = "#F6F5FF"
-secondaryBackgroundColor = "#E8E6FF"
-textColor = "#1B1F3B"
-borderColor = "#C9C5F5"
-linkColor = "#3A4CC9"
-blueColor = "#2563EB"
-violetColor = "#7C3AED"
-orangeColor = "#EA580C"
-greenColor = "#059669"
-redColor = "#DC2626"
-dataframeBorderColor = "#C9C5F5"
-dataframeHeaderBackgroundColor = "#E8E6FF"
+primaryColor = "#5B4BFF"
+backgroundColor = "#FAFAFF"
+secondaryBackgroundColor = "#EFEEFF"
+textColor = "#17143D"
+borderColor = "#DEDBFA"
+linkColor = "#5B4BFF"
+blueColor = "#2F6BFF"
+violetColor = "#5B4BFF"
+orangeColor = "#E8590C"
+greenColor = "#049F7F"
+redColor = "#DC2F4F"
+dataframeBorderColor = "#DEDBFA"
+dataframeHeaderBackgroundColor = "#EFEEFF"
 
 [theme.dark]
-primaryColor = "#5B6CF0"
-backgroundColor = "#12132B"
-secondaryBackgroundColor = "#1E2044"
-textColor = "#EDEEFF"
-borderColor = "#363A70"
-linkColor = "#A5B0FF"
-blueColor = "#60A5FA"
-violetColor = "#A78BFA"
-orangeColor = "#FB923C"
-greenColor = "#34D399"
-redColor = "#F87171"
-dataframeBorderColor = "#363A70"
-dataframeHeaderBackgroundColor = "#1E2044"
+primaryColor = "#6E60FF"
+backgroundColor = "#0B0A1F"
+secondaryBackgroundColor = "#1A1740"
+textColor = "#F2F1FF"
+borderColor = "#2E2A63"
+linkColor = "#A9A1FF"
+blueColor = "#6AA3FF"
+violetColor = "#A9A1FF"
+orangeColor = "#FF9A5A"
+greenColor = "#3DDFB5"
+redColor = "#FF7A8F"
+dataframeBorderColor = "#2E2A63"
+dataframeHeaderBackgroundColor = "#1A1740"
 
 [theme.light.sidebar]
-backgroundColor = "#2F2A8F"
-secondaryBackgroundColor = "#3F3AA8"
-codeBackgroundColor = "#3F3AA8"
-textColor = "#FFFFFF"
-borderColor = "#5A55C4"
-primaryColor = "#6D7BFF"
-linkColor = "#C9CEFF"
+backgroundColor = "#14113A"
+secondaryBackgroundColor = "#25205E"
+codeBackgroundColor = "#25205E"
+textColor = "#F2F1FF"
+borderColor = "#3A3578"
+primaryColor = "#6E60FF"
+linkColor = "#A9A1FF"
 
 [theme.dark.sidebar]
-backgroundColor = "#0B0C20"
-secondaryBackgroundColor = "#1E2044"
-codeBackgroundColor = "#1E2044"
-textColor = "#EDEEFF"
-borderColor = "#363A70"
-primaryColor = "#5B6CF0"
-linkColor = "#A5B0FF"
+backgroundColor = "#14113A"
+secondaryBackgroundColor = "#25205E"
+codeBackgroundColor = "#25205E"
+textColor = "#F2F1FF"
+borderColor = "#3A3578"
+primaryColor = "#6E60FF"
+linkColor = "#A9A1FF"
 
 [client]
-# "viewer" keeps the top-right menu, whose Settings holds the light/dark switch.
+# "viewer" keeps the top-right menu, which holds the light/dark switch.
 toolbarMode = "viewer"
 
 [server]

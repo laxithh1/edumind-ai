@@ -4,7 +4,7 @@ import streamlit as st
 
 from edumind import config
 from edumind.db.connection import init_db
-from edumind.ui import session
+from edumind.ui import session, style
 from edumind.ui.auth_page import render_auth_page
 from edumind.ui.notebook_view import render_notebook_view
 from edumind.ui.notebooks_page import render_notebooks_page
@@ -12,11 +12,12 @@ from edumind.ui.safe import safe_render
 
 st.set_page_config(
     page_title="EduMind AI",
-    page_icon=":material/school:",
+    page_icon=str(style.FAVICON),
     layout="wide",
     # The three notebook panels need the room; the sidebar can still be opened by hand.
     initial_sidebar_state="collapsed" if session.get_open_notebook() is not None else "expanded",
 )
+style.apply_theme()
 
 
 @st.cache_resource
@@ -36,8 +37,8 @@ def main() -> None:
         return
 
     user = session.current_user()
+    style.render_app_logo()
     with st.sidebar:
-        st.title(config.APP_NAME, icon=":material/school:")
         st.caption("Answers only from your own course files.")
         st.space("small")
         st.markdown(f":material/person: Logged in as {user['first_name']}")

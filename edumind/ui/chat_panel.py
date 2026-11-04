@@ -6,28 +6,30 @@ from edumind.db.chats import add_message, list_messages
 from edumind.db.sources import count_ready_sources
 from edumind.errors import EduMindError
 from edumind.rag import answerer
-from edumind.ui import session
+from edumind.ui import session, style
 from edumind.ui.components import render_answer
 
 
-AVATARS = {"user": ":material/person:", "assistant": ":material/school:"}
+AVATARS = {"user": ":material/person:", "assistant": str(style.FAVICON)}
 HISTORY_HEIGHT = 420  # pixels; leaves room for the question box inside the panel
 
 
 def _render_message(message: dict) -> None:
-    """One saved message in a chat bubble."""
-    with st.chat_message(message["role"], avatar=AVATARS[message["role"]]):
-        if message["role"] == "user":
-            st.markdown(message["content"])
-        else:
-            found = message["content"] != answerer.NOT_FOUND_TEXT
-            render_answer(message["content"], message["citations"], key=f"message_{message['id']}", found=found)
+    """One saved message in a chat bubble. The container's key lets the design style each side."""
+    side = "user" if message["role"] == "user" else "bot"
+    with st.container(key=f"bubble_{side}_{message['id']}"):
+        with st.chat_message(message["role"], avatar=AVATARS[message["role"]]):
+            if message["role"] == "user":
+                st.markdown(message["content"])
+            else:
+                found = message["content"] != answerer.NOT_FOUND_TEXT
+                render_answer(message["content"], message["citations"], key=f"message_{message['id']}", found=found)
 
 
 def _ask(user: dict, notebook_id: int, question: str) -> None:
     """Save the question, get the answer, save it and show the updated chat."""
-    add_message(user["id"], notebook_id, "user", question)
-    with st.chat_message("user", avatar=AVATARS["user"]):
+    message_id = add_message(user["id"], notebook_id, "user", question)
+    with st.container(key=f"bubble_user_{message_id}"), st.chat_message("user", avatar=AVATARS["user"]):
         st.markdown(question)
     with st.spinner("Searching your sources…"):
         answer = answerer.answer_question(
