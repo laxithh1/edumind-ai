@@ -15,7 +15,8 @@ def render_notebooks_page(user: dict) -> None:
         st.caption("Pick up where you left off, or start a notebook for a new course.")
         style.render_home_hero_art()
     st.subheader("Your notebooks")
-    _render_new_notebook_form(user)
+    with st.container(key="new_notebook_box"):
+        _render_new_notebook_form(user)
 
     items = notebooks.list_notebooks(user["id"])
     if not items:
@@ -50,7 +51,8 @@ def _render_card(user: dict, notebook: dict, position: int) -> None:
     with st.container(border=True, key=f"nbcard_{notebook_id}"):
         style.render_notebook_cover(position)
         st.markdown(f"**{notebook['name']}**")
-        st.caption(f"{notebook['source_count']} sources · updated {notebook['updated_at'][:10]}")
+        count = notebook["source_count"]
+        st.caption(f"{count} {'source' if count == 1 else 'sources'} · updated {notebook['updated_at'][:10]}")
 
         if st.button("Open", key=f"open_{notebook_id}", type="primary", width="stretch"):
             session.open_notebook(notebook_id)
