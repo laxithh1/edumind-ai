@@ -21,19 +21,19 @@ def render_notebook_view(user: dict, notebook_id: int) -> None:
             st.rerun()
         return
 
-    with st.container(horizontal=True, vertical_alignment="center", gap="medium"):
+    with st.container(horizontal=True, vertical_alignment="center", gap="medium", key="page_head"):
         if st.button("← All notebooks", type="tertiary"):
             session.close_notebook()
             st.rerun()
-        st.title(notebook["name"], icon=":material/menu_book:", width="content")
+        st.title(notebook["name"], width="content")
 
     left, middle, right = st.columns([1, 2, 1.2])
-    with left.container(border=True, height=PANEL_HEIGHT):
-        st.subheader("Sources", icon=":material/folder_open:", divider="blue")
+    with left.container(border=True, height=PANEL_HEIGHT, key="panel_sources"):
+        st.subheader("Sources", icon=":material/folder_open:")
         safe_render("Sources", sources_panel.render_sources_panel, user, notebook_id)
-    with middle.container(border=True, height=PANEL_HEIGHT):
-        st.subheader("Chat", icon=":material/forum:", divider="violet")
+    with middle.container(border=True, height=PANEL_HEIGHT, key="panel_chat"):
+        st.subheader("Chat", icon=":material/forum:")
         safe_render("Chat", chat_panel.render_chat_panel, user, notebook_id)
-    with right.container(border=True, height=PANEL_HEIGHT):
-        st.subheader("Study tools", icon=":material/school:", divider="orange")
+    with right.container(border=True, height=PANEL_HEIGHT, key="panel_tools"):
+        st.subheader("Study tools", icon=":material/school:")
         safe_render("Study tools", tools_panel.render_tools_panel, user, notebook_id)

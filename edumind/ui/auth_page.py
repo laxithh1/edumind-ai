@@ -1,42 +1,28 @@
-"""Login and sign-up screen. It only displays; the rules live in edumind/auth/service.py."""
+"""The landing page with login and sign-up. It only displays; the rules live in edumind/auth/service.py."""
 
 import streamlit as st
 
 from edumind import config
 from edumind.auth.service import log_in, sign_up
 from edumind.errors import EduMindError
-from edumind.ui import session
-
-FEATURES = (
-    (":blue[:material/forum:]", "Ask questions", "Answers come only from your PDFs, with the exact file and page."),
-    (":violet[:material/summarize:]", "Get summaries", "Turn a lecture or a whole course into revision notes."),
-    (":orange[:material/quiz:]", "Test yourself", "Generate multiple-choice quizzes and track your scores."),
-)
+from edumind.ui import landing, session, style
 
 
 def render_auth_page() -> None:
-    """Show what EduMind does next to the login and sign-up tabs."""
-    st.space("large")
-    _, intro, _, forms, _ = st.columns([0.5, 3, 0.4, 2.6, 0.5], vertical_alignment="center")
+    """Show the promise and the forms next to a live product screen, then the details below."""
+    style.apply_landing_theme()
+    intro, screen = st.columns([1, 1.12], gap="large")
     with intro:
-        _render_intro()
-    with forms:
-        with st.container(border=True):
+        landing.render_intro()
+        with st.container(border=True, key="auth_card"):
             login_tab, signup_tab = st.tabs(["Log in", "Sign up"])
             with login_tab:
                 _render_login_form()
             with signup_tab:
                 _render_signup_form()
-
-
-def _render_intro() -> None:
-    """The app name, its one-line promise and its three features."""
-    st.title(config.APP_NAME, icon=":material/school:")
-    st.caption("Study from your own course files.")
-    st.space("small")
-    for icon, title, description in FEATURES:
-        st.markdown(f"{icon} **{title}**")
-        st.caption(description)
+    with screen:
+        landing.render_product_screen()
+    landing.render_sections()
 
 
 def _render_login_form() -> None:

@@ -1,0 +1,49 @@
+"""The look of the app: logo files, the design system's CSS, and small decorative pieces."""
+
+from pathlib import Path
+
+import streamlit as st
+
+ASSETS = Path(__file__).parent / "assets"
+LOGO_MARK_SVG = ASSETS / "logo_mark.svg"
+LOGO_FULL_SVG = ASSETS / "logo_full.svg"
+FAVICON = ASSETS / "logo_mark.png"
+COVER_COUNT = 4
+
+
+def _css(file_name: str) -> str:
+    """One stylesheet from the assets folder, ready for st.html."""
+    return f"<style>{(ASSETS / file_name).read_text(encoding='utf-8')}</style>"
+
+
+def apply_theme() -> None:
+    """Load the design system. Call once, at the top of every run."""
+    st.html(_css("theme.css"))
+
+
+def apply_landing_theme() -> None:
+    """Load the extra styles of the landing and login screen."""
+    st.html(_css("landing.css"))
+
+
+def logo_mark_svg() -> str:
+    """The logo mark as inline SVG."""
+    return LOGO_MARK_SVG.read_text(encoding="utf-8")
+
+
+def render_app_logo() -> None:
+    """The logo above the sidebar, and just the mark when the sidebar is closed."""
+    st.logo(str(LOGO_FULL_SVG), icon_image=str(LOGO_MARK_SVG), size="large")
+
+
+def render_home_hero_art() -> None:
+    """The small highlighted page on the home banner."""
+    st.html('<div class="home-hero-lines" aria-hidden="true"><i></i><i></i><i></i><i></i></div>')
+
+
+def render_notebook_cover(position: int) -> None:
+    """A colored notebook cover with a highlighted page on it. The color cycles by position."""
+    st.html(
+        f'<div class="nb-cover c{position % COVER_COUNT}" aria-hidden="true">'
+        '<div class="nb-page"><i></i><i></i><i></i><i></i></div></div>'
+    )
