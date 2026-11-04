@@ -8,9 +8,9 @@ from edumind.errors import EduMindError
 from edumind.ui import session
 
 FEATURES = (
-    (":material/forum:", "Ask questions", "Answers come only from your PDFs, with the exact file and page."),
-    (":material/summarize:", "Get summaries", "Turn a lecture or a whole course into revision notes."),
-    (":material/quiz:", "Test yourself", "Generate multiple-choice quizzes and track your scores."),
+    (":blue[:material/forum:]", "Ask questions", "Answers come only from your PDFs, with the exact file and page."),
+    (":violet[:material/summarize:]", "Get summaries", "Turn a lecture or a whole course into revision notes."),
+    (":orange[:material/quiz:]", "Test yourself", "Generate multiple-choice quizzes and track your scores."),
 )
 
 

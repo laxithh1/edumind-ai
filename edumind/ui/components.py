@@ -7,7 +7,7 @@ from edumind.models import Citation
 
 def citation_line(citations: list[Citation]) -> str:
     """One line listing every citation, like 'Sources: [1] sample.pdf p. 5 · [2] …'."""
-    parts = [f"[{c.number}] {c.file_name} p. {c.page_number}" for c in citations]
+    parts = [f":violet[[{c.number}]] {c.file_name} p. {c.page_number}" for c in citations]
     return "Sources: " + " · ".join(parts)
 
 

@@ -1,11 +1,5 @@
 [theme]
-base = "light"
 primaryColor = "#3A4CC9"
-backgroundColor = "#FFFFFF"
-secondaryBackgroundColor = "#F2F4FB"
-textColor = "#1B1F3B"
-borderColor = "#DDE1F0"
-linkColor = "#3A4CC9"
 font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
 baseRadius = "0.75rem"
 buttonRadius = "0.6rem"
@@ -17,20 +11,58 @@ paddingBottom = "1.5rem"
 headingFontSizes = ["2rem", "1.5rem", "1.15rem", "1rem", "0.9rem", "0.8rem"]
 headingFontWeights = [700, 700, 600, 600, 500, 500]
 metricValueFontWeight = 700
-dataframeBorderColor = "#DDE1F0"
-dataframeHeaderBackgroundColor = "#F2F4FB"
 
-[theme.sidebar]
-backgroundColor = "#1B1F3B"
-secondaryBackgroundColor = "#2A2F55"
-codeBackgroundColor = "#2A2F55"
-textColor = "#F7F8FC"
-borderColor = "#3F4470"
-primaryColor = "#5A6BE0"
-linkColor = "#B6BEFA"
+[theme.light]
+primaryColor = "#3A4CC9"
+backgroundColor = "#F6F5FF"
+secondaryBackgroundColor = "#E8E6FF"
+textColor = "#1B1F3B"
+borderColor = "#C9C5F5"
+linkColor = "#3A4CC9"
+blueColor = "#2563EB"
+violetColor = "#7C3AED"
+orangeColor = "#EA580C"
+greenColor = "#059669"
+redColor = "#DC2626"
+dataframeBorderColor = "#C9C5F5"
+dataframeHeaderBackgroundColor = "#E8E6FF"
+
+[theme.dark]
+primaryColor = "#5B6CF0"
+backgroundColor = "#12132B"
+secondaryBackgroundColor = "#1E2044"
+textColor = "#EDEEFF"
+borderColor = "#363A70"
+linkColor = "#A5B0FF"
+blueColor = "#60A5FA"
+violetColor = "#A78BFA"
+orangeColor = "#FB923C"
+greenColor = "#34D399"
+redColor = "#F87171"
+dataframeBorderColor = "#363A70"
+dataframeHeaderBackgroundColor = "#1E2044"
+
+[theme.light.sidebar]
+backgroundColor = "#2F2A8F"
+secondaryBackgroundColor = "#3F3AA8"
+codeBackgroundColor = "#3F3AA8"
+textColor = "#FFFFFF"
+borderColor = "#5A55C4"
+primaryColor = "#6D7BFF"
+linkColor = "#C9CEFF"
+
+[theme.dark.sidebar]
+backgroundColor = "#0B0C20"
+secondaryBackgroundColor = "#1E2044"
+codeBackgroundColor = "#1E2044"
+textColor = "#EDEEFF"
+borderColor = "#363A70"
+primaryColor = "#5B6CF0"
+linkColor = "#A5B0FF"
 
 [client]
-toolbarMode = "minimal"
+# "viewer" keeps the top-right menu, whose Settings holds the light/dark switch.
+toolbarMode = "viewer"
 
 [server]
 # Streamlit's file watcher trips over torch's internals and fills the terminal with errors.

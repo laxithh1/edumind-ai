@@ -7,10 +7,12 @@ from edumind.errors import EduMindError
 from edumind.rag import indexer
 from edumind.ui import session
 
+CARD_COLORS = ("blue", "violet", "orange", "green")
+
 
 def render_notebooks_page(user: dict) -> None:
     """Show the new notebook form and a grid of the student's notebooks."""
-    st.header(f"Hi {user['first_name']}")
+    st.header(f"Hi {user['first_name']}", divider="rainbow")
     st.subheader("Your notebooks")
     _render_new_notebook_form(user)
 
@@ -21,7 +23,7 @@ def render_notebooks_page(user: dict) -> None:
     columns = st.columns(3)
     for position, notebook in enumerate(items):
         with columns[position % 3]:
-            _render_card(user, notebook)
+            _render_card(user, notebook, CARD_COLORS[position % len(CARD_COLORS)])
 
 
 def _render_new_notebook_form(user: dict) -> None:
@@ -41,11 +43,11 @@ def _render_new_notebook_form(user: dict) -> None:
         st.rerun()
 
 
-def _render_card(user: dict, notebook: dict) -> None:
-    """One notebook card with its Open, Rename and Delete buttons."""
+def _render_card(user: dict, notebook: dict, color: str) -> None:
+    """One notebook card with a colored icon and its Open, Rename and Delete buttons."""
     notebook_id = notebook["id"]
     with st.container(border=True):
-        st.markdown(f":material/menu_book: **{notebook['name']}**")
+        st.markdown(f":{color}[:material/menu_book:] **{notebook['name']}**")
         st.caption(f"{notebook['source_count']} sources · updated {notebook['updated_at'][:10]}")
 
         if st.button("Open", key=f"open_{notebook_id}", type="primary", width="stretch"):

@@ -29,11 +29,11 @@ def render_notebook_view(user: dict, notebook_id: int) -> None:
 
     left, middle, right = st.columns([1, 2, 1.2])
     with left.container(border=True, height=PANEL_HEIGHT):
-        st.subheader("Sources", icon=":material/folder_open:")
+        st.subheader("Sources", icon=":material/folder_open:", divider="blue")
         safe_render("Sources", sources_panel.render_sources_panel, user, notebook_id)
     with middle.container(border=True, height=PANEL_HEIGHT):
-        st.subheader("Chat", icon=":material/forum:")
+        st.subheader("Chat", icon=":material/forum:", divider="violet")
         safe_render("Chat", chat_panel.render_chat_panel, user, notebook_id)
     with right.container(border=True, height=PANEL_HEIGHT):
-        st.subheader("Study tools", icon=":material/school:")
+        st.subheader("Study tools", icon=":material/school:", divider="orange")
         safe_render("Study tools", tools_panel.render_tools_panel, user, notebook_id)

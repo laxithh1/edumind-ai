@@ -44,11 +44,11 @@ def _make_progress_bar(name: str) -> Callable[[float, str], None]:
 def _status_label(source: dict) -> str:
     """The words shown for a source's status."""
     labels = {
-        "ready": ":green[Ready]",
-        "processing": ":blue[Processing…]",
-        "no_text": ":orange[No text (scanned PDF)]",
+        "ready": ":green-badge[Ready]",
+        "processing": ":blue-badge[Processing…]",
+        "no_text": ":orange-badge[No text (scanned PDF)]",
     }
-    return labels.get(source["status"], f":red[Failed: {source['error_message']}]")
+    return labels.get(source["status"], f":red-badge[Failed: {source['error_message']}]")
 
 
 def _render_upload(user: dict, notebook_id: int) -> None:
@@ -94,7 +94,7 @@ def _render_source(user: dict, notebook_id: int, source: dict) -> None:
     source_id = source["id"]
     confirm_key = f"confirm_remove_{source_id}"
     with st.container(border=True):
-        st.markdown(f":material/description: **{source['file_name']}**")
+        st.markdown(f":blue[:material/description:] **{source['file_name']}**")
         st.caption(f"{source['page_count']} pages · {_status_label(source)}")
 
         if not session.get_ui_value(confirm_key):
