@@ -10,6 +10,8 @@ from edumind.errors import EduMindError
 
 HEADING_MAX_CHARS = 60  # a short first line with no sentence ending is treated as a heading
 SENTENCE_ENDINGS = (".", "?", "!", ":", ";")
+# Normal search, except joined letters such as the "fi" in typeset PDFs match plain letters.
+SEARCH_FLAGS = fitz.TEXTFLAGS_SEARCH & ~fitz.TEXT_PRESERVE_LIGATURES
 
 
 def find_source_path(user_id: int, notebook_id: int, file_name: str) -> Path:
@@ -40,7 +42,7 @@ def _add_highlights(page: fitz.Page, passage: str) -> int:
     """Highlight the passage on the page and return how many pieces of text were marked."""
     marked = 0
     for line in _lines_to_highlight(passage):
-        quads = page.search_for(line, quads=True)
+        quads = page.search_for(line, quads=True, flags=SEARCH_FLAGS)
         if quads:
             page.add_highlight_annot(quads)
             marked += len(quads)

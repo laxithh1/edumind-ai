@@ -1,5 +1,6 @@
 """Tests for opening a citation's PDF page with the passage highlighted."""
 
+import io
 from pathlib import Path
 
 import fitz
@@ -107,3 +108,20 @@ def test_citation_button_opens_viewer(owner: tuple[int, int], monkeypatch: pytes
     assert not at.exception
     assert not at.error
     assert any("Page 5 of 12" in md.value for md in at.markdown)
+
+
+def test_highlight_finds_text_with_joined_letters(tmp_path: Path) -> None:
+    """A passage is still highlighted when the PDF typesets "fi" as one joined character."""
+    memory = io.BytesIO()
+    writer = fitz.DocumentWriter(memory)
+    story = fitz.Story(html="<p>A primary key uniquely identifies each row in a table.</p>")
+    story.place(fitz.Rect(50, 50, 500, 700))
+    device = writer.begin_page(fitz.paper_rect("a4"))
+    story.draw(device)
+    writer.end_page()
+    writer.close()
+    path = tmp_path / "ligatures.pdf"
+    path.write_bytes(memory.getvalue())
+
+    pdf_bytes = pdf_viewer.highlighted_pdf(path, 1, "A primary key uniquely identifies each row in a table.")
+    assert list(_highlights(pdf_bytes)) == [1]
