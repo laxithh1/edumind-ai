@@ -9,7 +9,7 @@ from edumind.db.sources import count_ready_sources
 from edumind.errors import EduMindError
 from edumind.rag import quiz_generator
 from edumind.ui import session
-from edumind.ui.components import render_citations
+from edumind.ui.components import render_citations, render_clear_button
 
 
 def _generate(user: dict, notebook_id: int, num_questions: int) -> None:
@@ -102,6 +102,13 @@ def _render_past_scores(user: dict, notebook_id: int) -> None:
     st.dataframe(rows, hide_index=True, alt="Past quiz scores")
 
 
+def _clear_quizzes(user: dict, notebook_id: int) -> None:
+    """Delete every quiz and score in this notebook, and forget the quiz on screen."""
+    study.clear_quizzes(user["id"], notebook_id)
+    session.clear_ui_value(f"active_quiz_{notebook_id}")
+    session.clear_ui_value(f"quiz_result_{notebook_id}")
+
+
 def render_quiz_tool(user: dict, notebook_id: int) -> None:
     """Show the step the student is on: start, answer or result."""
     if count_ready_sources(user["id"], notebook_id) == 0:
@@ -119,3 +126,10 @@ def render_quiz_tool(user: dict, notebook_id: int) -> None:
         else:
             _render_result(notebook_id, quiz, result)
     _render_past_scores(user, notebook_id)
+    if study.count_quizzes(user["id"], notebook_id) > 0:
+        render_clear_button(
+            "Clear quizzes",
+            "Clear all quizzes and scores in this notebook? This can't be undone.",
+            f"quizzes_{notebook_id}",
+            lambda: _clear_quizzes(user, notebook_id),
+        )

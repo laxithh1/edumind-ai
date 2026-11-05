@@ -91,3 +91,25 @@ def test_error_is_shown(indexed: tuple[int, int], monkeypatch: pytest.MonkeyPatc
     _button(at, "Generate summary").click().run()
     assert not at.exception
     assert any("Upload at least one ready source first." in e.value for e in at.error)
+
+
+def test_clear_summaries(indexed: tuple[int, int]) -> None:
+    """'Clear summaries' then 'Yes, clear' removes the summary and the button."""
+    at = _open_notebook()
+    _button(at, "Generate summary").click().run()
+    _button(at, "Clear summaries").click().run()
+    assert any("Clear all summaries in this notebook? This can't be undone." in w.value for w in at.warning)
+    _button(at, "Yes, clear").click().run()
+    assert not at.exception
+    assert not any("Key ideas" in md.value for md in at.markdown)
+    assert "Clear summaries" not in [b.label for b in at.button]
+
+
+def test_cancel_keeps_summaries(indexed: tuple[int, int]) -> None:
+    """'Clear summaries' then 'Cancel' keeps the summary."""
+    at = _open_notebook()
+    _button(at, "Generate summary").click().run()
+    _button(at, "Clear summaries").click().run()
+    _button(at, "Cancel").click().run()
+    assert not at.exception
+    assert any("Key ideas" in md.value for md in at.markdown)

@@ -7,7 +7,7 @@ from edumind.db.sources import list_sources
 from edumind.errors import EduMindError
 from edumind.rag import summarizer
 from edumind.ui import session
-from edumind.ui.components import citation_line, render_answer
+from edumind.ui.components import citation_line, render_answer, render_clear_button
 
 ALL_SOURCES = "All selected sources"
 
@@ -64,6 +64,12 @@ def render_summary_tool(user: dict, notebook_id: int) -> None:
     summaries = study.list_summaries(user["id"], notebook_id)
     if not summaries:
         return
+    render_clear_button(
+        "Clear summaries",
+        "Clear all summaries in this notebook? This can't be undone.",
+        f"summaries_{notebook_id}",
+        lambda: study.clear_summaries(user["id"], notebook_id),
+    )
     render_answer(summaries[0]["content"], summaries[0]["citations"], key=f"summary_{summaries[0]['id']}")
     if len(summaries) > 1:
         st.markdown("**Previous summaries**")

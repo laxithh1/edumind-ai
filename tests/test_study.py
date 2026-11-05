@@ -1,12 +1,23 @@
 """Tests for T-26: summary, quiz and score database functions."""
 
 from pathlib import Path
+from typing import Callable
 
 import pytest
 
 from edumind.db.connection import init_db
 from edumind.db.notebooks import create_notebook
-from edumind.db.study import get_quiz, list_attempts, list_summaries, save_attempt, save_quiz, save_summary
+from edumind.db.study import (
+    clear_quizzes,
+    clear_summaries,
+    count_quizzes,
+    get_quiz,
+    list_attempts,
+    list_summaries,
+    save_attempt,
+    save_quiz,
+    save_summary,
+)
 from edumind.db.users import create_user
 from edumind.errors import EduMindError
 from edumind.models import Citation, QuizQuestion
@@ -71,3 +82,38 @@ def test_list_summaries_other_user_blocked(owner: tuple[int, int]) -> None:
     other = create_user("Ali", "ali@example.com", "hash")
     with pytest.raises(EduMindError, match="Notebook not found."):
         list_summaries(other, owner[1])
+
+
+def test_clear_summaries(owner: tuple[int, int]) -> None:
+    """clear_summaries returns 2 and leaves another notebook's summary alone."""
+    other_notebook = create_notebook(owner[0], "Networks")
+    save_summary(*owner, "notebook", None, "short", "a", [])
+    save_summary(*owner, "notebook", None, "short", "b", [])
+    save_summary(owner[0], other_notebook, "notebook", None, "short", "c", [])
+    assert clear_summaries(*owner) == 2
+    assert list_summaries(*owner) == []
+    assert len(list_summaries(owner[0], other_notebook)) == 1
+
+
+def test_clear_quizzes_removes_scores(owner: tuple[int, int]) -> None:
+    """clear_quizzes returns 1, and the quiz, its count and its score are gone."""
+    quiz_id = save_quiz(*owner, "Quiz", _questions())
+    save_attempt(owner[0], quiz_id, [0, None], score=1, total=2)
+    assert count_quizzes(*owner) == 1
+    assert clear_quizzes(*owner) == 1
+    assert count_quizzes(*owner) == 0
+    assert list_attempts(*owner) == []
+    with pytest.raises(EduMindError, match="Quiz not found."):
+        get_quiz(owner[0], quiz_id)
+
+
+@pytest.mark.parametrize("function", [clear_summaries, clear_quizzes, count_quizzes])
+def test_other_user_blocked_from_clearing(owner: tuple[int, int], function: Callable[[int, int], int]) -> None:
+    """Another user can't clear or count this notebook's summaries or quizzes."""
+    quiz_id = save_quiz(*owner, "Quiz", _questions())
+    save_summary(*owner, "notebook", None, "short", "a", [])
+    other = create_user("Ali", "ali@example.com", "hash")
+    with pytest.raises(EduMindError, match="Notebook not found."):
+        function(other, owner[1])
+    assert get_quiz(owner[0], quiz_id)["id"] == quiz_id
+    assert len(list_summaries(*owner)) == 1
