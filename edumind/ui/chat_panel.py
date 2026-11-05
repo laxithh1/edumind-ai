@@ -11,7 +11,7 @@ from edumind.ui.components import render_answer, render_clear_button
 
 
 AVATARS = {"user": ":material/person:", "assistant": str(style.FAVICON)}
-HISTORY_HEIGHT = 380  # pixels; leaves room for the Clear chat button and the question box
+HISTORY_HEIGHT = 376  # pixels; leaves room for the Clear chat button and the question box
 
 
 def _render_message(message: dict) -> None:
