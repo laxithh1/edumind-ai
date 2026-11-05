@@ -86,7 +86,7 @@ MODEL_PRICES_PER_MTOK = {
 
 
 def demo_mode() -> bool:
-    """Presentation mock: chat uses pre-written answers. Env EDUMIND_DEMO_MODE=1 turns it on."""
+    """Presentation mock: chat, summary and quiz are pre-written. Env EDUMIND_DEMO_MODE=1 turns it on."""
     return os.getenv("EDUMIND_DEMO_MODE") == "1"
 
 

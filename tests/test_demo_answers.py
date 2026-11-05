@@ -10,7 +10,7 @@ from edumind.db.connection import init_db
 from edumind.db.notebooks import create_notebook
 from edumind.db.users import create_user
 from edumind.errors import EduMindError
-from edumind.rag import answerer, indexer, pdf_viewer
+from edumind.rag import answerer, indexer, pdf_viewer, quiz_generator, summarizer
 
 DEMO_PDFS = Path(__file__).parent.parent / "sample_data" / "demo_pdfs"
 MIN_CHARS_ON_A_FULL_PAGE = 900
@@ -102,3 +102,72 @@ def test_demo_pdfs_keep_their_shape(name: str, page_total: int, fixtures_dir: Pa
                 continue  # page 1 is the cover: its "test document" line was reworded on purpose
             for line in original[number].get_text().splitlines():
                 assert line.strip() in full_text, f"page {number + 1} lost: {line}"
+
+
+def _no_llm(*args: object, **kwargs: object) -> None:
+    """Stands in for Claude: demo mode must never call it."""
+    raise AssertionError("demo mode called Claude")
+
+
+@pytest.mark.parametrize(("length", "pages"), [("short", [2, 4, 5, 7, 9, 11]), ("detailed", list(range(2, 13)))])
+def test_demo_summary(owner: tuple[int, int], length: str, pages: list[int]) -> None:
+    """Each length has its text, with every citation on its page, and Claude is never called."""
+    answer = summarizer.summarize(*owner, None, length, llm=_no_llm)
+    assert [citation.page_number for citation in answer.citations] == pages
+    assert [citation.number for citation in answer.citations] == list(range(1, len(pages) + 1))
+    for page in pages:
+        assert f"(sample.pdf, p. {page})" in answer.text
+
+
+@pytest.mark.parametrize("length", ["short", "detailed"])
+def test_demo_summary_citations_highlight(owner: tuple[int, int], length: str) -> None:
+    """Every summary citation highlights exactly one passage, on its page."""
+    path = pdf_viewer.find_source_path(*owner, "sample.pdf")
+    for citation in summarizer.summarize(*owner, None, length).citations:
+        with fitz.open(stream=pdf_viewer.highlighted_pdf(path, citation.page_number, citation.text), filetype="pdf") as doc:
+            marked = [number for number, page in enumerate(doc, start=1) if list(page.annots() or [])]
+            assert marked == [citation.page_number]
+
+
+@pytest.mark.parametrize("size", [5, 10, 15])
+def test_demo_quiz_sizes(owner: tuple[int, int], size: int) -> None:
+    """Every quiz size gets that many different, well-formed, cited questions, and all-correct scores full."""
+    questions = quiz_generator.generate_quiz(*owner, size, llm=_no_llm)
+    assert len(questions) == size
+    assert len({question.question for question in questions}) == size
+    for question in questions:
+        assert len(set(question.options)) == 4
+        assert 0 <= question.correct_index <= 3
+        assert question.citation is not None
+    answers = [question.correct_index for question in questions]
+    assert quiz_generator.grade_quiz(questions, answers)[0] == size
+
+
+def test_demo_quiz_correct_answers_vary(owner: tuple[int, int]) -> None:
+    """The right answer isn't always in the same position."""
+    questions = quiz_generator.generate_quiz(*owner, 15)
+    assert {question.correct_index for question in questions} == {0, 1, 2, 3}
+
+
+def test_demo_quiz_size_still_checked(owner: tuple[int, int]) -> None:
+    """A size outside 5, 10 or 15 is still refused."""
+    with pytest.raises(EduMindError, match="Choose 5, 10 or 15 questions."):
+        quiz_generator.generate_quiz(*owner, 7)
+
+
+def test_demo_tools_need_the_demo_pdf(owner: tuple[int, int], fixtures_dir: Path) -> None:
+    """With only another PDF chosen, summary and quiz explain what to do instead of inventing content."""
+    second = indexer.index_source(*owner, "second.pdf", (fixtures_dir / "second.pdf").read_bytes())["id"]
+    with pytest.raises(EduMindError, match="Demo mode only works with the demo sample.pdf"):
+        summarizer.summarize(*owner, [second], "short")
+    with pytest.raises(EduMindError, match="Demo mode only works with the demo sample.pdf"):
+        quiz_generator.generate_quiz(*owner, 5, source_ids=[second])
+
+
+def test_demo_tools_block_other_user(owner: tuple[int, int]) -> None:
+    """Demo summaries and quizzes still check who owns the notebook."""
+    other = create_user("Ali", "ali@example.com", "hash")
+    with pytest.raises(EduMindError, match="Notebook not found."):
+        summarizer.summarize(other, owner[1], None, "short")
+    with pytest.raises(EduMindError, match="Notebook not found."):
+        quiz_generator.generate_quiz(other, owner[1], 5)

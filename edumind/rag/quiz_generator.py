@@ -8,6 +8,7 @@ from edumind import config
 from edumind.db.chunks import get_chunks_for_sources
 from edumind.errors import EduMindError
 from edumind.models import Citation, LLMResponse, QuizQuestion
+from edumind.rag.demo_answers import demo_quiz
 from edumind.rag.llm import ask_llm
 from edumind.rag.summarizer import ready_source_ids
 
@@ -79,6 +80,8 @@ def generate_quiz(
     if num_questions not in config.QUIZ_SIZES:
         raise EduMindError("Choose 5, 10 or 15 questions.", "quiz")
     ready = ready_source_ids(user_id, notebook_id, source_ids, "quiz")
+    if config.demo_mode():
+        return demo_quiz(user_id, notebook_id, ready, num_questions)
     passages = _spread_evenly(get_chunks_for_sources(ready), config.QUIZ_MAX_CHUNKS)
     material = "\n\n".join(
         f"[{n}] ({chunk['file_name']}, p. {chunk['page_number']})\n{chunk['text']}"

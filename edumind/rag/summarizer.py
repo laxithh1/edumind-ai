@@ -9,6 +9,7 @@ from edumind.db.notebooks import get_notebook
 from edumind.db.sources import list_sources
 from edumind.errors import EduMindError
 from edumind.models import Answer, Citation, LLMResponse
+from edumind.rag.demo_answers import demo_summary
 from edumind.rag.llm import ask_llm
 
 SYSTEM_PROMPT = """You are EduMind, a study assistant. Summarize the course material for a student preparing for
@@ -89,6 +90,8 @@ def summarize(
     if length not in LENGTH_RULES:
         raise EduMindError("Choose a short or detailed summary.", "summarizer")
     ready = ready_source_ids(user_id, notebook_id, source_ids, "summarizer")
+    if config.demo_mode():
+        return demo_summary(user_id, notebook_id, ready, length)
     chunks = get_chunks_for_sources(ready)
     blocks = _page_blocks(chunks)
     material = "\n\n".join(blocks)
