@@ -96,7 +96,7 @@ def summarize(
     limit = config.SUMMARY_DIRECT_LIMIT_CHARS
 
     def call(content: str) -> LLMResponse:
-        """One Claude call with the summary rules."""
+        """One AI call with the summary rules."""
         return llm(system, [{"role": "user", "content": content}], max_tokens=config.SUMMARY_MAX_TOKENS, model=model)
 
     if len(material) <= limit:

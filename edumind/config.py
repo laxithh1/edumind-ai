@@ -61,15 +61,19 @@ MAX_PAGES = 500
 PDF_VIEW_ZOOM = 2  # how sharply the PDF viewer draws a page
 
 
-# --- Claude ---
+# --- AI model (DeepSeek) ---
+
+# DeepSeek's Anthropic-compatible endpoint, so the official anthropic SDK can talk to it.
+LLM_BASE_URL = "https://api.deepseek.com/anthropic"
+
 
 def llm_model() -> str:
-    """Claude model name. Env EDUMIND_MODEL, default 'claude-sonnet-5-5'."""
-    return os.getenv("EDUMIND_MODEL", "claude-sonnet-5-5")
+    """DeepSeek model name. Env EDUMIND_MODEL, default 'deepseek-flash'."""
+    return os.getenv("EDUMIND_MODEL", "deepseek-flash")
 
 
 LLM_MAX_TOKENS = 1500
-# How hard Claude thinks before answering: "low" | "medium" | "high". Thinking uses output
+# How hard the model thinks before answering: "low" | "medium" | "high". Thinking uses output
 # tokens, so a low effort keeps answers fast, cheap and inside LLM_MAX_TOKENS.
 LLM_EFFORT = "low"
 SUMMARY_DIRECT_LIMIT_CHARS = 120_000
@@ -78,19 +82,20 @@ QUIZ_MAX_CHUNKS = 30
 QUIZ_TOKENS_PER_QUESTION = 250
 SUMMARY_MAX_TOKENS = 3000
 
-# Fill in USD per million tokens from Anthropic's pricing page.
+# USD per million tokens (cache-miss input), DeepSeek peak prices as of Dec 2026.
+# Off-peak hours cost half. Check https://api-docs.deepseek.com/quick_start/pricing
 MODEL_PRICES_PER_MTOK = {
-    "claude-sonnet-5-5": {"input": None, "output": None},
-    "claude-opus-5-5": {"input": None, "output": None},
+    "deepseek-flash": {"input": 0.30, "output": 1.20},
+    "deepseek-v4-pro": {"input": 1.32, "output": 3.96},
 }
 
 
 def get_api_key() -> str:
-    """Return the Claude API key from the environment, or raise a friendly error if missing."""
-    key = os.getenv("ANTHROPIC_API_KEY")
+    """Return the DeepSeek API key from the environment, or raise a friendly error if missing."""
+    key = os.getenv("DEEPSEEK_API_KEY")
     if not key or key == "your-key-here":
         raise EduMindError(
-            "The Claude API key is missing. Add ANTHROPIC_API_KEY to your .env file.", "config"
+            "The DeepSeek API key is missing. Add DEEPSEEK_API_KEY to your .env file.", "config"
         )
     return key
 

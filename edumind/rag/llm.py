@@ -1,4 +1,4 @@
-"""The one place EduMind talks to Claude. Everything that needs AI calls ask_llm()."""
+"""The one place EduMind talks to the AI model (DeepSeek). Everything that needs AI calls ask_llm()."""
 
 import sys
 from functools import lru_cache
@@ -9,14 +9,10 @@ from edumind import config
 from edumind.errors import EduMindError, log_info
 from edumind.models import LLMResponse
 
-# If Claude's safety checks decline a request, the API retries it on a fallback model.
-FALLBACK_BETA = "server-side-fallback-2026-07-01"
-
-
 @lru_cache(maxsize=1)
 def _get_client() -> anthropic.Anthropic:
-    """Create the Claude client once, using the API key from .env."""
-    return anthropic.Anthropic(api_key=config.get_api_key())
+    """Create the client once, pointed at DeepSeek's Anthropic-compatible endpoint."""
+    return anthropic.Anthropic(api_key=config.get_api_key(), base_url=config.LLM_BASE_URL)
 
 
 def ask_llm(
@@ -25,43 +21,43 @@ def ask_llm(
     max_tokens: int | None = None,
     model: str | None = None,
 ) -> LLMResponse:
-    """Send one request to Claude and return its text and token counts."""
+    """Send one request to DeepSeek and return its text and token counts."""
     model = model or config.llm_model()
     max_tokens = max_tokens or config.LLM_MAX_TOKENS
     client = _get_client()
     try:
-        response = client.beta.messages.create(
+        response = client.messages.create(
             model=model,
             max_tokens=max_tokens,
             system=system,
             messages=messages,
             output_config={"effort": config.LLM_EFFORT},
-            betas=[FALLBACK_BETA],
-            fallbacks="default",
         )
     except (anthropic.AuthenticationError, anthropic.PermissionDeniedError) as exc:
         raise EduMindError(
-            "The Claude API key is missing or invalid. Check your .env file.", "llm"
+            "The DeepSeek API key is missing or invalid. Check your .env file.", "llm"
         ) from exc
     except anthropic.RateLimitError as exc:
         raise EduMindError(
-            "Claude is busy right now (rate limit). Wait a minute and try again.", "llm"
+            "DeepSeek is busy right now (rate limit). Wait a minute and try again.", "llm"
         ) from exc
     except anthropic.APIConnectionError as exc:  # also covers timeouts
-        raise EduMindError("Can't reach Claude. Check your internet connection.", "llm") from exc
+        raise EduMindError("Can't reach DeepSeek. Check your internet connection.", "llm") from exc
     except anthropic.APIStatusError as exc:
         raise EduMindError(
-            f"Claude returned an error (status {exc.status_code}). Try again.", "llm"
+            f"DeepSeek returned an error (status {exc.status_code}). Try again.", "llm"
         ) from exc
 
     if response.stop_reason == "refusal":
-        raise EduMindError("Claude declined to answer this request. Try rephrasing it.", "llm")
+        raise EduMindError("The AI declined to answer this request. Try rephrasing it.", "llm")
 
     text = "".join(block.text for block in response.content if block.type == "text").strip()
     if not text:
-        raise EduMindError("Claude returned an empty answer. Try again.", "llm")
+        raise EduMindError("The AI returned an empty answer. Try again.", "llm")
 
-    input_tokens = response.usage.input_tokens
+    # DeepSeek leaves cached tokens out of input_tokens, so add them back for the true total.
+    cached_tokens = getattr(response.usage, "cache_read_input_tokens", None) or 0
+    input_tokens = response.usage.input_tokens + cached_tokens
     output_tokens = response.usage.output_tokens
     log_info("llm", f"model={model} in={input_tokens} out={output_tokens}")
     return LLMResponse(text, input_tokens, output_tokens, model)

@@ -17,11 +17,11 @@ def test_config_values() -> None:
 
 
 def test_llm_model_default_and_override(monkeypatch: pytest.MonkeyPatch) -> None:
-    """llm_model() defaults to Sonnet and follows EDUMIND_MODEL."""
+    """llm_model() defaults to deepseek-flash and follows EDUMIND_MODEL."""
     monkeypatch.delenv("EDUMIND_MODEL", raising=False)
-    assert config.llm_model() == "claude-sonnet-5-5"
-    monkeypatch.setenv("EDUMIND_MODEL", "claude-opus-5-5")
-    assert config.llm_model() == "claude-opus-5-5"
+    assert config.llm_model() == "deepseek-flash"
+    monkeypatch.setenv("EDUMIND_MODEL", "deepseek-v4-pro")
+    assert config.llm_model() == "deepseek-v4-pro"
 
 
 def test_edumind_error_prints_and_keeps_message(capsys: pytest.CaptureFixture) -> None:

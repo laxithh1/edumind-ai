@@ -1,4 +1,4 @@
-"""A fake Claude for tests, so no test calls the real API."""
+"""A fake AI model for tests, so no test calls the real API."""
 
 from edumind.models import LLMResponse
 

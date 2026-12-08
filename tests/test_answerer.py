@@ -50,7 +50,7 @@ def test_not_found_reply(owner: tuple[int, int]) -> None:
 
 
 def test_empty_notebook_skips_llm(owner: tuple[int, int]) -> None:
-    """A notebook with no sources answers NOT_FOUND_TEXT without calling Claude."""
+    """A notebook with no sources answers NOT_FOUND_TEXT without calling the AI."""
     empty = create_notebook(owner[0], "Empty")
     fake = FakeLLM("Should not be used")
     answer = answer_question(owner[0], empty, PK_QUESTION, llm=fake)
@@ -66,15 +66,15 @@ def test_out_of_range_citation_removed(owner: tuple[int, int]) -> None:
 
 
 def test_model_reaches_llm(owner: tuple[int, int]) -> None:
-    """model='claude-opus-5-5' reaches the fake's recorded call."""
+    """model='deepseek-v4-pro' reaches the fake's recorded call."""
     fake = FakeLLM("Answer [1].")
-    answer_question(*owner, PK_QUESTION, llm=fake, model="claude-opus-5-5")
-    assert fake.calls[0]["model"] == "claude-opus-5-5"
+    answer_question(*owner, PK_QUESTION, llm=fake, model="deepseek-v4-pro")
+    assert fake.calls[0]["model"] == "deepseek-v4-pro"
 
 
 @pytest.mark.live
 def test_live_answer(owner: tuple[int, int]) -> None:
-    """Real Claude: the same question is found with a citation on page 5."""
+    """Real DeepSeek: the same question is found with a citation on page 5."""
     answer = answer_question(*owner, PK_QUESTION)
     assert answer.found is True
     assert 5 in [citation.page_number for citation in answer.citations]

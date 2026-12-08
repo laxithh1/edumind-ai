@@ -81,6 +81,6 @@ def test_source_filter(library: dict) -> None:
 
 @pytest.mark.live
 def test_live_summary(library: dict) -> None:
-    """Real Claude: a short summary of sample.pdf cites it."""
+    """Real DeepSeek: a short summary of sample.pdf cites it."""
     answer = summarize(library["user_id"], library["notebook_id"], [library["ids"]["sample.pdf"]], "short")
     assert "(sample.pdf, p." in answer.text

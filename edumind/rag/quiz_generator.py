@@ -51,7 +51,7 @@ def _problem_with(item: dict, passage_count: int) -> str | None:
 
 
 def _parse_quiz(reply: str, num: int, passage_count: int) -> tuple[list[dict] | None, str]:
-    """Parse and check Claude's JSON. Returns (questions, "") or (None, the reason it is invalid)."""
+    """Parse and check the AI's JSON. Returns (questions, "") or (None, the reason it is invalid)."""
     cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", reply.strip())
     try:
         data = json.loads(cleaned)
@@ -75,7 +75,7 @@ def generate_quiz(
     llm: Callable[..., LLMResponse] = ask_llm,
     model: str | None = None,
 ) -> list[QuizQuestion]:
-    """Ask Claude for a quiz on the chosen ready sources, checking its reply strictly."""
+    """Ask the AI for a quiz on the chosen ready sources, checking its reply strictly."""
     if num_questions not in config.QUIZ_SIZES:
         raise EduMindError("Choose 5, 10 or 15 questions.", "quiz")
     ready = ready_source_ids(user_id, notebook_id, source_ids, "quiz")
