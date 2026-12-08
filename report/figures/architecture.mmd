@@ -1,0 +1,77 @@
+﻿%% EduMind AI architecture (from the imports in edumind/). Paste into https://mermaid.live to render.
+%% The UI layer never calls FAISS, the embedding model or the AI model directly (AGENTS.md rule 3).
+flowchart TB
+    student([Student's browser])
+
+    subgraph UI["Screens: edumind/ui (Streamlit)"]
+        auth[auth_page]
+        nbpage[notebooks_page]
+        sources[sources_panel]
+        chat[chat_panel]
+        tools[summary_tool / quiz_tool]
+        viewer[pdf_dialog]
+    end
+
+    subgraph AUTH["Accounts: edumind/auth"]
+        passwords[service: sign-up and login\npasswords: bcrypt hashing]
+    end
+
+    subgraph RAG["AI pipeline: edumind/rag"]
+        indexer[indexer]
+        reader[pdf_reader]
+        chunker[chunker]
+        embedder[embedder]
+        vstore[vector_store]
+        retriever[retriever]
+        answerer[answerer]
+        summarizer[summarizer]
+        quizgen[quiz_generator]
+        pdfview[pdf_viewer]
+        llm[llm]
+    end
+
+    subgraph DB["Data: edumind/db"]
+        dbfuncs[users, notebooks, sources, chunks,\nchats, study: summaries and quizzes]
+    end
+
+    subgraph STORE["Storage and models"]
+        sqlite[(SQLite database)]
+        files[(Uploaded PDFs)]
+        faiss[(FAISS index\none per notebook)]
+        model[[Embedding model\nsentence-transformers]]
+        ai[[AI language model API\nvia the anthropic SDK]]
+    end
+
+    student --> UI
+    auth --> passwords --> dbfuncs
+    nbpage --> dbfuncs
+    nbpage --> indexer
+    sources --> indexer
+    sources --> dbfuncs
+    chat --> answerer
+    chat --> dbfuncs
+    tools --> dbfuncs
+    tools --> summarizer
+    tools --> quizgen
+    viewer --> pdfview
+
+    indexer --> reader --> files
+    indexer --> chunker
+    indexer --> embedder
+    indexer --> vstore
+    indexer --> dbfuncs
+    answerer --> retriever
+    retriever --> embedder
+    retriever --> vstore
+    retriever --> dbfuncs
+    answerer --> llm
+    summarizer --> llm
+    quizgen --> llm
+    summarizer --> dbfuncs
+    quizgen --> dbfuncs
+    pdfview --> files
+
+    embedder --> model
+    vstore --> faiss
+    llm --> ai
+    dbfuncs --> sqlite

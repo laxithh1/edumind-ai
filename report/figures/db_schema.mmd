@@ -1,0 +1,94 @@
+%% EduMind AI database (from edumind/db/schema.sql). Paste into https://mermaid.live to render.
+%% Every foreign key uses ON DELETE CASCADE: deleting a parent row deletes its children.
+erDiagram
+    users ||--o{ notebooks : "owns"
+    users ||--o{ sources : "uploads"
+    users ||--o{ messages : "writes"
+    users ||--o{ summaries : "creates"
+    users ||--o{ quizzes : "creates"
+    users ||--o{ quiz_attempts : "takes"
+    notebooks ||--o{ sources : "holds"
+    notebooks ||--o{ chunks : "indexes"
+    notebooks ||--o{ messages : "has chat"
+    notebooks ||--o{ summaries : "has"
+    notebooks ||--o{ quizzes : "has"
+    sources ||--o{ chunks : "split into"
+    quizzes ||--o{ quiz_attempts : "attempted in"
+
+    users {
+        INTEGER id PK
+        TEXT first_name "NOT NULL"
+        TEXT email UK "NOT NULL, COLLATE NOCASE"
+        TEXT password_hash "NOT NULL"
+        TEXT created_at
+    }
+
+    notebooks {
+        INTEGER id PK
+        INTEGER user_id FK "NOT NULL"
+        TEXT name "NOT NULL"
+        TEXT created_at
+        TEXT updated_at
+    }
+
+    sources {
+        INTEGER id PK
+        INTEGER notebook_id FK "NOT NULL"
+        INTEGER user_id FK "NOT NULL"
+        TEXT file_name "NOT NULL"
+        TEXT stored_path "NOT NULL"
+        INTEGER page_count "DEFAULT 0"
+        TEXT status "processing | ready | failed | no_text"
+        TEXT error_message
+        TEXT created_at
+    }
+
+    chunks {
+        INTEGER id PK
+        INTEGER source_id FK "NOT NULL"
+        INTEGER notebook_id FK "NOT NULL"
+        INTEGER page_number "NOT NULL"
+        INTEGER chunk_index "NOT NULL"
+        TEXT text "NOT NULL"
+    }
+
+    messages {
+        INTEGER id PK
+        INTEGER notebook_id FK "NOT NULL"
+        INTEGER user_id FK "NOT NULL"
+        TEXT role "user | assistant"
+        TEXT content "NOT NULL"
+        TEXT citations_json
+        TEXT created_at
+    }
+
+    summaries {
+        INTEGER id PK
+        INTEGER notebook_id FK "NOT NULL"
+        INTEGER user_id FK "NOT NULL"
+        TEXT scope "source | notebook"
+        TEXT source_ids_json
+        TEXT length "short | detailed"
+        TEXT content "NOT NULL"
+        TEXT citations_json
+        TEXT created_at
+    }
+
+    quizzes {
+        INTEGER id PK
+        INTEGER notebook_id FK "NOT NULL"
+        INTEGER user_id FK "NOT NULL"
+        TEXT title "NOT NULL"
+        TEXT questions_json "NOT NULL"
+        TEXT created_at
+    }
+
+    quiz_attempts {
+        INTEGER id PK
+        INTEGER quiz_id FK "NOT NULL"
+        INTEGER user_id FK "NOT NULL"
+        TEXT answers_json "NOT NULL"
+        INTEGER score "NOT NULL"
+        INTEGER total "NOT NULL"
+        TEXT created_at
+    }
