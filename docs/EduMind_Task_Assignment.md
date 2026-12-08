@@ -51,7 +51,7 @@ The work is split into **4 sprints of 2 weeks**. Each person has their own secti
 
 | Task | Title | Wait for |
 | --- | --- | --- |
-| T-37 | Evaluation question set: write the questions for **PDF B** (no coding) ⚠️ Laith's T-38 waits for this | — |
+| T-37 | Evaluation question set: questions for **PDF B** (Week 4, searching) 🔶 Q18–Q34 drafted with AI, Hamza to check against the PDF | — |
 | T-29 | Summary screen ✅ done (MVP, built by Laith on dev) | Laith's T-25 and T-27, Tamer's T-26 |
 | T-32 | Choose which sources to use | Laith's T-21 |
 | T-33 | Clear chat history | Laith's T-31 |
@@ -92,7 +92,7 @@ The work is split into **4 sprints of 2 weeks**. Each person has their own secti
 
 | Task | Title | Wait for |
 | --- | --- | --- |
-| T-37 | Evaluation question set: write the questions for **PDF A** (no coding) ⚠️ Laith's T-38 waits for this | — |
+| T-37 | Evaluation question set: questions for **PDF A** (Week 6, graphs) ✅ done, Q01–Q17 written by Tamer | — |
 | T-35 | Look and feel ✅ done (MVP, built by Laith on dev) | Laith's T-13 |
 
 ### Sprint 4 · Dec 7 – deadline
@@ -140,7 +140,7 @@ The work is split into **4 sprints of 2 weeks**. Each person has their own secti
 | T-31 | Follow-up questions and answer language ⚠️ Hamza's T-33 waits for this | T-23, T-25 |
 | T-28 | Quiz generator and grading ✅ done (MVP, built by Laith on dev) | T-12, Tamer's T-16 |
 | T-30 | Quiz screen ✅ done (MVP, built by Laith on dev) | T-25, T-28, Tamer's T-26 |
-| T-37 | Evaluation question set: write the questions for **PDF C**, then merge all three (no coding) | — |
+| T-37 | Evaluation question set: questions for **PDF C** (Week 5, data structures) 🔶 Q35–Q50 drafted with AI, Laith to check against the PDF; all 50 merged on branch laith-t37 | — |
 | T-38 | Evaluation runner | T-23, T-37 |
 | T-41 | Report outline from the university template | The university template |
 | T-36 | Privacy and full-flow test | T-23, T-27, T-28 |
