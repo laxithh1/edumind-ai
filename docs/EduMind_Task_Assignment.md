@@ -109,7 +109,7 @@ The work is split into **4 sprints of 2 weeks**. Each person has their own secti
 
 ## Laith
 
-**Laith's part of the app:** the Claude connection, the search index, the indexer, retrieval, cited answers, summaries, quizzes, the chat, sources and quiz screens, error-proofing, the privacy test, evaluation and the release. Laith also reviews and merges every Pull Request.
+**Laith's part of the app:** the AI connection (DeepSeek), the search index, the indexer, retrieval, cited answers, summaries, quizzes, the chat, sources and quiz screens, error-proofing, the privacy test, evaluation and the release. Laith also reviews and merges every Pull Request.
 
 ### Sprint 1 · Oct 26 – Nov 8
 
@@ -118,7 +118,7 @@ The work is split into **4 sprints of 2 weeks**. Each person has their own secti
 | T-01 | Create the GitHub repository and branches ✅ done | — |
 | T-02 | Project skeleton, settings, errors, shared types ✅ done | — |
 | T-05 | Database connection and tables ✅ done | — |
-| T-12 | Connect to Claude ✅ done | — |
+| T-12 | Connect to the AI model (now DeepSeek) ✅ done | — |
 | T-13 | App shell, session and safe sections ✅ done | T-05 |
 
 ### Sprint 2 · Nov 9 – Nov 22
@@ -150,7 +150,7 @@ The work is split into **4 sprints of 2 weeks**. Each person has their own secti
 
 | Task | Title | Wait for |
 | --- | --- | --- |
-| T-39 | Run Sonnet vs Opus | T-38 |
+| T-39 | Run DeepSeek Flash vs Pro | T-38 |
 | T-44 | Release v1.0 | T-36, Tamer's T-40 |
 | T-42 | Write your report chapter (AI pipeline and answers) | T-41 |
 | T-45 | Demo script and rehearsal: present your part | T-44 |

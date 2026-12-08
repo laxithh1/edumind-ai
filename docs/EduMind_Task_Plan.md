@@ -6,6 +6,8 @@
 
 Related documents: **URS** (requirement IDs such as FR-21), **Project Overview PDF**, and **AGENTS.md** (the rulebook every prompt reads first).
 
+> **Change, 8 December 2026:** the AI model is now **DeepSeek**, not Claude. Read "Claude" in older task text as "the AI model". Keys go in `.env` as `DEEPSEEK_API_KEY` (plus an optional `DEEPSEEK_EVAL_API_KEY` for evaluation). The models are `deepseek-flash` (default) and `deepseek-v4-pro`, so T-39 compares Flash vs Pro instead of Sonnet vs Opus. The chat may also give clearly labelled judgement; see AGENTS.md §7.
+
 ---
 
 ## 0. Open questions (assumptions used in this draft)
@@ -2527,7 +2529,7 @@ Only create the 3 files listed.
 ```
 
 **Check it yourself** (a few cents)
-- `python -m eval.run_eval --model claude-sonnet-5-5 --out eval/results/trial.csv --limit 3` → a CSV with 3 rows. Open it in Excel or Google Sheets. The first run takes a few minutes because it indexes the PDFs.
+- `python -m eval.run_eval --model deepseek-flash --out eval/results/trial.csv --limit 3` → a CSV with 3 rows. Open it in Excel or Google Sheets. The first run takes a few minutes because it indexes the PDFs.
 
 **Git**
 ```
@@ -2541,7 +2543,7 @@ Then open a Pull Request into `dev`.
 
 ---
 
-### T-39 · Run Sonnet vs Opus and grade answers
+### T-39 · Run DeepSeek Flash vs Pro and grade answers
 
 | Track | Level | Needs first | Who | URS |
 | --- | --- | --- | --- | --- |
@@ -2549,11 +2551,11 @@ Then open a Pull Request into `dev`.
 
 **Steps**
 
-1. **Laith: fill in prices.** Put the current USD prices per million tokens from Anthropic's pricing page into `MODEL_PRICES_PER_MTOK` in `edumind/config.py`. Check the spending limit in the Anthropic Console.
+1. **Laith: check prices.** `MODEL_PRICES_PER_MTOK` in `edumind/config.py` holds DeepSeek's peak prices per million tokens. Check them against DeepSeek's pricing page and the balance on the DeepSeek platform.
 2. **Laith: run both models** on `dev` after the freeze:
    ```
-   python -m eval.run_eval --model claude-sonnet-5-5 --out eval/results/sonnet.csv
-   python -m eval.run_eval --model claude-opus-5-5 --out eval/results/opus.csv
+   python -m eval.run_eval --model deepseek-flash --out eval/results/flash.csv
+   python -m eval.run_eval --model deepseek-v4-pro --out eval/results/pro.csv
    ```
 3. **Laith: hide the model names** for fair grading. Copy them to `results_A.csv` and `results_B.csv` and keep the mapping private until grading is done.
 4. **Hamza grades A and Tamer grades B.** For every answerable row, fill `correct` by comparing the answer with `expected_answer` **and** the PDF page:
@@ -2562,16 +2564,16 @@ Then open a Pull Request into `dev`.
    - `n` = wrong, or contains a false claim
 5. **Cross-check:** each grader re-grades 10 random rows of the other file. Write down how many of the 20 you agreed on. That agreement rate goes in the report.
 6. **Threshold, once only:** if honesty is below 90%, or many answerable questions wrongly got "not found," Laith may change `MIN_SCORE` **once**, re-run both models, and note the change in the report.
-7. Save the graded files as `eval/results/sonnet_graded.csv` and `eval/results/opus_graded.csv` (CSV, UTF-8).
+7. Save the graded files as `eval/results/flash_graded.csv` and `eval/results/pro_graded.csv` (CSV, UTF-8).
 
 **Git**
 ```
 git add eval/results edumind/config.py
-git commit -m "T-39: Sonnet vs Opus results and grading"
+git commit -m "T-39: Flash vs Pro results and grading"
 git push origin dev
 ```
 
-**What you built:** Real, measured numbers for the report: how often EduMind is right, cites the right page, and admits when it doesn't know, for two Claude models side by side, graded blind by two people.
+**What you built:** Real, measured numbers for the report: how often EduMind is right, cites the right page, and admits when it doesn't know, for two DeepSeek models side by side, graded blind by two people.
 
 ---
 
