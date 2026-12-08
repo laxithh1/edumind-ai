@@ -44,12 +44,19 @@ def test_system_prompt_contents(owner: tuple[int, int]) -> None:
     assert "NOT_FOUND" not in system
 
 
-def test_reply_without_citations_is_kept(owner: tuple[int, int]) -> None:
-    """A reply with no citations is shown in the AI's own words, with found False."""
-    reply = "That isn't covered in your files, but I can help with the database topics they do cover."
-    answer = answer_question(*owner, PK_QUESTION, llm=FakeLLM(reply))
+def test_not_in_files_tag_sets_found_false(owner: tuple[int, int]) -> None:
+    """A reply tagged [NOT_IN_FILES] has found False, keeps its citations, and the tag is removed."""
+    reply = "That isn't covered in your files, but your slides focus on keys [1]."
+    answer = answer_question(*owner, PK_QUESTION, llm=FakeLLM("[NOT_IN_FILES]\n" + reply))
     assert answer.found is False
     assert answer.text == reply
+    assert [citation.page_number for citation in answer.citations] == [5]
+
+
+def test_untagged_reply_without_citations_is_found(owner: tuple[int, int]) -> None:
+    """A judgement reply with no tag and no citations still counts as found."""
+    answer = answer_question(*owner, PK_QUESTION, llm=FakeLLM("Start with the chapters on keys."))
+    assert answer.found is True
     assert answer.citations == []
 
 

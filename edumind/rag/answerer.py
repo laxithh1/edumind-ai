@@ -31,25 +31,31 @@ How to answer:
 5. Reply in the same language as the question. Be clear and concise. Use short paragraphs or bullet points.
 6. Talk to the student about "your files" or "your slides", never about "passages" or "the outline". Do not
    cite a passage just to say what the files don't contain.
+7. When your files do not contain the answer, so your main answer comes from general knowledge or you are
+   turning down an off-topic question, put the tag {not_in_files} alone on the first line. The student never
+   sees it. Do not add it when the files answer the question, or for judgement questions about the course.
 
-Course outline (file, page: first line of the page):
+Course outline (file, page: first lines of the page):
 {outline}
 
 Passages:
 {sources}"""
 
 NO_PASSAGES_TEXT = "(No passage closely matches this question.)"
+# The AI starts its reply with this tag when the answer is not in the files. It is removed before showing.
+NOT_IN_FILES_TAG = "[NOT_IN_FILES]"
 
 CITATION_PATTERN = re.compile(r"\[(\d+)\]")
 
 
 def _course_outline(chunks: list[dict]) -> str:
-    """One short line per page (usually the slide title), so the AI can see the whole course."""
+    """One short line per page (its first two lines, usually section and slide title) for the whole course."""
     lines = []
     seen_pages = set()
     for chunk in chunks:
         page = (chunk["file_name"], chunk["page_number"])
-        first_line = chunk["text"].strip().split("\n")[0][: config.OUTLINE_LINE_CHARS]
+        top_lines = [line.strip() for line in chunk["text"].split("\n") if line.strip()][:2]
+        first_line = " – ".join(top_lines)[: config.OUTLINE_LINE_CHARS]
         if page in seen_pages or not first_line:
             continue
         seen_pages.add(page)
@@ -106,7 +112,11 @@ def answer_question(
     ready_ids = ready_source_ids(user_id, notebook_id, source_ids, "answerer")
     outline = _course_outline(get_chunks_for_sources(ready_ids))
 
-    system = SYSTEM_PROMPT.format(outline=outline, sources=_sources_text(passages))
+    system = SYSTEM_PROMPT.format(
+        outline=outline, sources=_sources_text(passages), not_in_files=NOT_IN_FILES_TAG
+    )
     reply = llm(system, [{"role": "user", "content": question}], model=model)
-    text, citations = _extract_citations(reply.text, passages)
-    return Answer(text, citations, bool(citations), reply.input_tokens, reply.output_tokens)
+    found = NOT_IN_FILES_TAG not in reply.text
+    text = reply.text.replace(NOT_IN_FILES_TAG, "").strip()
+    text, citations = _extract_citations(text, passages)
+    return Answer(text, citations, found, reply.input_tokens, reply.output_tokens)
