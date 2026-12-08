@@ -7,4 +7,3 @@ bcrypt
 anthropic
 python-dotenv
 pytest
-matplotlib
