@@ -34,19 +34,31 @@ def test_answer_with_citation(owner: tuple[int, int]) -> None:
 
 
 def test_system_prompt_contents(owner: tuple[int, int]) -> None:
-    """The system prompt carries the passage label and the NOT_FOUND rule."""
+    """The system prompt carries the passage label and a course outline line for page 5."""
     fake = FakeLLM("Answer [1].")
     answer_question(*owner, PK_QUESTION, llm=fake)
-    assert "(sample.pdf, p. 5)" in fake.calls[0]["system"]
-    assert "NOT_FOUND" in fake.calls[0]["system"]
+    system = fake.calls[0]["system"]
+    assert "(sample.pdf, p. 5)" in system
+    assert "Course outline" in system
+    assert "sample.pdf, p. 5: " in system
+    assert "NOT_FOUND" not in system
 
 
-def test_not_found_reply(owner: tuple[int, int]) -> None:
-    """A NOT_FOUND reply becomes the friendly message with no citations."""
-    answer = answer_question(*owner, PK_QUESTION, llm=FakeLLM("NOT_FOUND"))
+def test_reply_without_citations_is_kept(owner: tuple[int, int]) -> None:
+    """A reply with no citations is shown in the AI's own words, with found False."""
+    reply = "That isn't covered in your files, but I can help with the database topics they do cover."
+    answer = answer_question(*owner, PK_QUESTION, llm=FakeLLM(reply))
     assert answer.found is False
-    assert answer.text == NOT_FOUND_TEXT
+    assert answer.text == reply
     assert answer.citations == []
+
+
+def test_broad_question_still_asks_the_ai(owner: tuple[int, int]) -> None:
+    """A broad question like the exam focus is sent to the AI instead of getting a fixed reply."""
+    fake = FakeLLM("I can't know your exam, but keys and normalisation look central [1].")
+    answer = answer_question(*owner, "What will the exam focus on?", llm=fake)
+    assert len(fake.calls) == 1
+    assert answer.text != NOT_FOUND_TEXT
 
 
 def test_empty_notebook_skips_llm(owner: tuple[int, int]) -> None:

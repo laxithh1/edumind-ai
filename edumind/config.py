@@ -53,6 +53,10 @@ CHUNK_SIZE = 800  # characters
 CHUNK_OVERLAP = 150  # characters
 TOP_K = 5
 MIN_SCORE = 0.30
+# The chat also sees a course outline (the first line of each page) so it can answer broad
+# questions like "what will the exam focus on?". These limits keep that outline small.
+OUTLINE_LINE_CHARS = 100
+OUTLINE_MAX_CHARS = 6000
 
 # --- Upload limits ---
 
