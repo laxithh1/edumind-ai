@@ -58,3 +58,33 @@ def get_user_by_id(user_id: int) -> dict | None:
     finally:
         conn.close()
 
+
+
+def update_first_name(user_id: int, first_name: str) -> None:
+    """Save a new first name for this user."""
+    conn = get_connection()
+    try:
+        conn.execute("UPDATE users SET first_name = ? WHERE id = ?", (first_name.strip(), user_id))
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def update_password_hash(user_id: int, password_hash: str) -> None:
+    """Save a new password hash for this user."""
+    conn = get_connection()
+    try:
+        conn.execute("UPDATE users SET password_hash = ? WHERE id = ?", (password_hash, user_id))
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def delete_user(user_id: int) -> None:
+    """Delete this user. Their notebooks, chats, summaries and quizzes go with it (ON DELETE CASCADE)."""
+    conn = get_connection()
+    try:
+        conn.execute("DELETE FROM users WHERE id = ?", (user_id,))
+        conn.commit()
+    finally:
+        conn.close()

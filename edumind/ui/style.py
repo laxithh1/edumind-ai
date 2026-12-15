@@ -33,6 +33,12 @@ def logo_mark_img() -> str:
     return f'<img src="data:image/svg+xml;base64,{data}" alt="" width="40" height="40">'
 
 
+def logo_full_img(height: int = 34) -> str:
+    """The full logo (mark and name) as an <img> tag for the top bar."""
+    data = base64.b64encode(LOGO_FULL_SVG.read_bytes()).decode("ascii")
+    return f'<img src="data:image/svg+xml;base64,{data}" alt="EduMind AI" height="{height}">'
+
+
 def render_app_logo() -> None:
     """The logo above the sidebar, and just the mark when the sidebar is closed."""
     st.logo(str(LOGO_FULL_SVG), icon_image=str(LOGO_MARK_SVG), size="large")

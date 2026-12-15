@@ -2,18 +2,23 @@
 
 import streamlit as st
 
+from datetime import datetime
+
 from edumind.db import notebooks
+from edumind.db.study import get_study_stats
 from edumind.errors import EduMindError
 from edumind.rag import indexer
 from edumind.ui import session, style
 
 
 def render_notebooks_page(user: dict) -> None:
-    """Show the welcome banner, the new notebook form and a grid of the student's notebooks."""
+    """Show the welcome banner, the study numbers, the new notebook form and the student's notebooks."""
     with st.container(key="home_hero"):
-        st.header(f"Hi {user['first_name']}")
-        st.caption("Pick up where you left off, or start a notebook for a new course.")
+        st.html('<span class="hero-kicker">✦ Your AI study space</span>')
+        st.header(f"{_greeting()}, {user['first_name']}")
+        st.caption("What are we studying today? Open a course notebook, or start a new one.")
         style.render_home_hero_art()
+    _render_stats(user)
     st.subheader("Your notebooks")
     with st.container(key="new_notebook_box"):
         _render_new_notebook_form(user)
@@ -26,6 +31,29 @@ def render_notebooks_page(user: dict) -> None:
     for position, notebook in enumerate(items):
         with columns[position % 3]:
             _render_card(user, notebook, position)
+
+
+def _greeting() -> str:
+    """Good morning, afternoon or evening, from the server's clock."""
+    hour = datetime.now().hour
+    if hour < 12:
+        return "Good morning"
+    return "Good afternoon" if hour < 18 else "Good evening"
+
+
+def _render_stats(user: dict) -> None:
+    """Four small cards with the student's study numbers."""
+    stats = get_study_stats(user["id"])
+    average = "–" if stats["average_score"] is None else f"{stats['average_score']}%"
+    cards = [
+        ("Notebooks", stats["notebooks"], ":material/menu_book:"),
+        ("PDFs ready", stats["sources"], ":material/description:"),
+        ("Questions asked", stats["questions"], ":material/forum:"),
+        ("Average quiz score", average, ":material/emoji_events:"),
+    ]
+    with st.container(horizontal=True, gap="medium", key="stats_row"):
+        for label, value, icon in cards:
+            st.metric(label, value, icon=icon, border=True)
 
 
 def _render_new_notebook_form(user: dict) -> None:

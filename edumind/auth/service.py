@@ -4,7 +4,13 @@ import re
 
 from edumind import config
 from edumind.auth.passwords import hash_password, verify_password
-from edumind.db.users import create_user, get_user_by_email
+from edumind.db.users import (
+    create_user,
+    delete_user,
+    get_user_by_email,
+    update_first_name,
+    update_password_hash,
+)
 from edumind.errors import EduMindError
 
 EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
@@ -59,3 +65,47 @@ def log_in(email: str, password: str) -> dict:
         "email": user["email"],
     }
 
+
+
+def _clean_first_name(first_name: str) -> str:
+    """Trim a first name and check its length."""
+    clean = first_name.strip()
+    if not clean:
+        raise EduMindError("Please enter your first name.", "auth")
+    if len(clean) > config.FIRST_NAME_MAX:
+        raise EduMindError(f"First name must be {config.FIRST_NAME_MAX} characters or fewer.", "auth")
+    return clean
+
+
+def change_first_name(user: dict, first_name: str) -> dict:
+    """Save a new first name and return the updated profile."""
+    clean = _clean_first_name(first_name)
+    update_first_name(user["id"], clean)
+    return {**user, "first_name": clean}
+
+
+def change_password(user: dict, current_password: str, new_password: str, confirm_password: str) -> None:
+    """Check the current password, then save the new one."""
+    record = get_user_by_email(user["email"])
+    if record is None or not verify_password(current_password, record["password_hash"]):
+        raise EduMindError("Your current password is incorrect.", "auth")
+    if len(new_password) < config.PASSWORD_MIN_LENGTH:
+        raise EduMindError(
+            f"Password must be at least {config.PASSWORD_MIN_LENGTH} characters.", "auth"
+        )
+    if new_password != confirm_password:
+        raise EduMindError("The new passwords don't match.", "auth")
+    update_password_hash(user["id"], hash_password(new_password))
+
+
+def delete_account(user: dict, password: str) -> None:
+    """Check the password, then delete the account with all its notebooks, files and search indexes."""
+    from edumind.db.notebooks import list_notebooks
+    from edumind.rag.indexer import delete_notebook_data
+
+    record = get_user_by_email(user["email"])
+    if record is None or not verify_password(password, record["password_hash"]):
+        raise EduMindError("Password is incorrect, so the account was not deleted.", "auth")
+    for notebook in list_notebooks(user["id"]):
+        delete_notebook_data(user["id"], notebook["id"])
+    delete_user(user["id"])

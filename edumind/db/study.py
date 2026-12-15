@@ -153,3 +153,31 @@ def list_attempts(user_id: int, notebook_id: int) -> list[dict]:
         return [dict(row) for row in rows]
     finally:
         conn.close()
+
+
+def get_study_stats(user_id: int) -> dict:
+    """Totals for the student's home page: notebooks, ready PDFs, questions asked and quiz results."""
+    conn = get_connection()
+    try:
+        notebook_count = conn.execute(
+            "SELECT COUNT(*) FROM notebooks WHERE user_id = ?", (user_id,)
+        ).fetchone()[0]
+        source_count = conn.execute(
+            "SELECT COUNT(*) FROM sources WHERE user_id = ? AND status = 'ready'", (user_id,)
+        ).fetchone()[0]
+        question_count = conn.execute(
+            "SELECT COUNT(*) FROM messages WHERE user_id = ? AND role = 'user'", (user_id,)
+        ).fetchone()[0]
+        quiz_row = conn.execute(
+            "SELECT COUNT(*), SUM(score), SUM(total) FROM quiz_attempts WHERE user_id = ?", (user_id,)
+        ).fetchone()
+    finally:
+        conn.close()
+    attempts, score, total = quiz_row[0], quiz_row[1] or 0, quiz_row[2] or 0
+    return {
+        "notebooks": notebook_count,
+        "sources": source_count,
+        "questions": question_count,
+        "quizzes": attempts,
+        "average_score": round(100 * score / total) if total else None,
+    }
