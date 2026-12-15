@@ -97,10 +97,10 @@ def test_error_is_shown(indexed: tuple[int, int], monkeypatch: pytest.MonkeyPatc
     """An EduMindError from answering is shown and the app keeps working."""
 
     def fail(*args: object, **kwargs: object) -> Answer:
-        raise EduMindError("Can't reach Claude. Check your internet connection.", "llm")
+        raise EduMindError("Can't reach DeepSeek. Check your internet connection.", "llm")
 
     monkeypatch.setattr(answerer, "answer_question", fail)
     at = _open_notebook()
     at.chat_input[0].set_value(QUESTION).run()
     assert not at.exception
-    assert any("Can't reach Claude. Check your internet connection." in e.value for e in at.error)
+    assert any("Can't reach DeepSeek. Check your internet connection." in e.value for e in at.error)

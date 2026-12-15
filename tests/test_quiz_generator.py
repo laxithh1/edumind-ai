@@ -96,7 +96,7 @@ def test_grade_quiz() -> None:
 
 @pytest.mark.live
 def test_live_quiz(owner: tuple[int, int]) -> None:
-    """Real Claude: a 5-question quiz on sample.pdf passes every check."""
+    """Real DeepSeek: a 5-question quiz on sample.pdf passes every check."""
     questions = generate_quiz(*owner, 5)
     assert len(questions) == 5
     for question in questions:

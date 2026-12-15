@@ -10,11 +10,13 @@ Markdown version of [`EduMind_URS.pdf`](EduMind_URS.pdf).
 
 Version 0.1 is the first draft, agreed in the 21 October 2026 scoping session and pending advisor review.
 
+Version 0.2 (8 December 2026): the AI model changed from Anthropic Claude to DeepSeek, and the chat may now give clearly labelled judgement and general explanations (FR-22, FR-24, NFR-03).
+
 | Field | Value |
 | --- | --- |
 | Project | EduMind AI |
 | Document | User Requirements Specification (URS) |
-| Version | 0.1 (draft) |
+| Version | 0.2 (draft) |
 | University | Nişantaşı University |
 | Course | Graduation project, fall 2026 |
 | Advisor | Dr. Sibel Boran |
@@ -26,7 +28,7 @@ Version 0.1 is the first draft, agreed in the 21 October 2026 scoping session an
 
 **Purpose.** This URS defines what EduMind AI must do for its users. It is the reference for building, testing, and the final report.
 
-**Scope.** EduMind AI is a web app where a student uploads course PDFs and gets answers, summaries, and quizzes drawn only from those files, with page citations. The December 2026 release is a fully working demo; a public launch is future work.
+**Scope.** EduMind AI is a web app where a student uploads course PDFs and gets answers, summaries, and quizzes drawn from those files, with page citations. The December 2026 release is a fully working demo; a public launch is future work.
 
 ### Definitions and acronyms
 
@@ -35,8 +37,8 @@ Version 0.1 is the first draft, agreed in the 21 October 2026 scoping session an
 | URS | User Requirements Specification: what the system must do, from the user's point of view |
 | MVP | Minimum Viable Product: the smallest version that delivers the core value |
 | RAG | Retrieval-Augmented Generation: find the relevant passages first, then let the AI write an answer from them only |
-| LLM | Large Language Model: the AI that writes answers (here, Anthropic Claude) |
-| API | Application Programming Interface: the paid connection the app uses to call Claude |
+| LLM | Large Language Model: the AI that writes answers (here, DeepSeek) |
+| API | Application Programming Interface: the paid connection the app uses to call DeepSeek |
 | Embedding | A list of numbers representing a passage's meaning, so similar meanings can be found |
 | FAISS | Facebook AI Similarity Search: library that finds the passages closest in meaning to a question |
 | Chunk | A short passage of a PDF (a few paragraphs) stored with its file name and page number |
@@ -49,14 +51,14 @@ EduMind AI is a NotebookLM-style study assistant: each course is a notebook, and
 
 **The problem.** Students spend hours searching long lecture PDFs, and general AI chatbots answer from the internet, not from their course, and can invent facts.
 
-**The solution.** EduMind answers only from the uploaded material and shows exactly which file and page each answer came from. If the answer is not in the files, it says so.
+**The solution.** EduMind answers from the uploaded material and shows exactly which file and page each fact came from. If the answer is not in the files, it says so clearly, and any judgement or general knowledge it adds is labelled as such.
 
 ### How it works (RAG in four steps)
 
 1. **Upload:** the student adds PDFs to a course notebook.
 2. **Index:** the app extracts the text page by page, splits it into chunks, and stores each chunk's embedding with its file name and page number.
 3. **Retrieve:** when the student asks something, the app finds the chunks closest in meaning to the question.
-4. **Generate:** Claude receives only those chunks and writes the answer, summary, or quiz, citing the pages used.
+4. **Generate:** DeepSeek receives those chunks and a short outline of the course, then writes the answer, summary, or quiz, citing the pages used.
 
 **Screen layout.** Three panels, as in NotebookLM: sources on the left, chat in the middle, study tools (summary, quiz) on the right.
 
@@ -115,9 +117,9 @@ The December release has one role: the registered student. Each student sees onl
 | ID | Requirement | Priority |
 | --- | --- | --- |
 | FR-21 | A student can ask a question in the notebook's chat. | Must |
-| FR-22 | Answers use only content from the notebook's sources. | Must |
+| FR-22 | Facts in answers come only from the notebook's sources. The AI may add judgement (for example likely exam topics) or general explanations only when it clearly labels them. | Must |
 | FR-23 | Every answer cites file name and page for each claim, e.g. (Lecture3.pdf, p. 12). | Must |
-| FR-24 | If the sources do not contain the answer, the app says so and does not guess. | Must |
+| FR-24 | If the sources do not contain the answer, the app says so clearly and never presents general knowledge as if it came from the files. | Must |
 | FR-25 | A student can expand a citation to see the exact passage used. | Must |
 | FR-26 | Follow-up questions use the earlier messages in the same chat as context. | Should |
 | FR-27 | Answers follow the question's language (English or Turkish). | Should |
@@ -154,10 +156,10 @@ These set how well the system must work. Numeric targets are initial and will be
 | --- | --- | --- |
 | NFR-01 | Accuracy | At least 80% of answers on the test question set are judged correct against the source. |
 | NFR-02 | Citation correctness | At least 90% of citations point to a page that actually supports the claim. |
-| NFR-03 | Honesty | At least 90% of questions with no answer in the sources get a "not found" reply. |
+| NFR-03 | Honesty | At least 90% of questions with no answer in the sources are clearly answered as not found in the files. |
 | NFR-04 | Speed | A chat answer starts within 10 seconds; a 100-page PDF is indexed within 2 minutes on a normal laptop. |
 | NFR-05 | Security | Passwords are stored hashed, never as plain text. |
-| NFR-06 | Security | The Claude API key lives only in a local .env file, never in code or GitHub. |
+| NFR-06 | Security | The DeepSeek API key lives only in a local .env file, never in code or GitHub. |
 | NFR-07 | Privacy | A student's files and chats are never shown to another student. |
 | NFR-08 | Reliability | Errors show a clear message (for example, "PDF upload failed: file is empty"), never a crash or blank page. |
 | NFR-09 | Cost | Total API spend for the project stays under $100, with a monthly spending limit set in the provider dashboard. |
@@ -167,7 +169,7 @@ These set how well the system must work. Numeric targets are initial and will be
 
 ## 7. Technical constraints and assumptions
 
-Everything runs locally on a laptop except answer writing, which calls Claude through its API.
+Everything runs locally on a laptop except answer writing, which calls DeepSeek through its API.
 
 | Component | Choice | Cost |
 | --- | --- | --- |
@@ -177,8 +179,8 @@ Everything runs locally on a laptop except answer writing, which calls Claude th
 | Embeddings | Local model via sentence-transformers (multilingual if Turkish PDFs are in scope) | Free |
 | Vector search | FAISS | Free |
 | Database | SQLite (users, notebooks, sources, chats, quizzes) | Free |
-| Answer model, development | Anthropic Claude Sonnet 5.5 | Paid per use |
-| Answer model, demo and final testing | Anthropic Claude Opus 5.5 | Paid per use |
+| Answer model, development and demo | DeepSeek `deepseek-flash` | Paid per use |
+| Answer model, comparison in the evaluation | DeepSeek `deepseek-v4-pro` | Paid per use |
 | Version control | GitHub: main (protected) ← dev (lead) ← personal branches, merged by reviewed Pull Requests | Free |
 
 ### Constraints
@@ -190,7 +192,7 @@ Everything runs locally on a laptop except answer writing, which calls Claude th
 ### Assumptions
 
 - Course PDFs are text-based, not scanned images.
-- Development and the demo run on a team member's laptop with internet access for Claude calls.
+- Development and the demo run on a team member's laptop with internet access for DeepSeek calls.
 - The university report template will be followed once it is provided.
 
 ## 8. Out of scope and future work
@@ -227,7 +229,7 @@ The December release is accepted when every Must requirement passes the checks b
 | Notebook lifecycle | FR-09 to FR-11 | Create, open, rename, delete with confirmation |
 | Upload and index | FR-12 to FR-19 | Fixed test PDF shows the correct page count and Ready status; scanned PDF shows a warning |
 | Cited answers | FR-21 to FR-25 | Test question returns a correct answer citing the right file and page; expanded citation shows the passage |
-| Not-found behavior | FR-24, NFR-03 | Question outside the material gets a "not found" reply |
+| Not-found behavior | FR-24, NFR-03 | Question outside the material gets a reply that clearly says it is not in the files |
 | Summary | FR-28, FR-29 | Summary of the test PDF has headings, key points, and page citations |
 | Quiz | FR-31 to FR-33 | 5-question quiz generates, can be answered, and shows a score with explanations |
 | History | FR-34 | Chats, summaries, and quizzes are still there after logout and login |

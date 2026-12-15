@@ -34,23 +34,42 @@ def test_answer_with_citation(owner: tuple[int, int]) -> None:
 
 
 def test_system_prompt_contents(owner: tuple[int, int]) -> None:
-    """The system prompt carries the passage label and the NOT_FOUND rule."""
+    """The system prompt carries the passage label and a course outline line for page 5."""
     fake = FakeLLM("Answer [1].")
     answer_question(*owner, PK_QUESTION, llm=fake)
-    assert "(sample.pdf, p. 5)" in fake.calls[0]["system"]
-    assert "NOT_FOUND" in fake.calls[0]["system"]
+    system = fake.calls[0]["system"]
+    assert "(sample.pdf, p. 5)" in system
+    assert "Course outline" in system
+    assert "sample.pdf, p. 5: " in system
+    assert "NOT_FOUND" not in system
 
 
-def test_not_found_reply(owner: tuple[int, int]) -> None:
-    """A NOT_FOUND reply becomes the friendly message with no citations."""
-    answer = answer_question(*owner, PK_QUESTION, llm=FakeLLM("NOT_FOUND"))
+def test_not_in_files_tag_sets_found_false(owner: tuple[int, int]) -> None:
+    """A reply tagged [NOT_IN_FILES] has found False, keeps its citations, and the tag is removed."""
+    reply = "That isn't covered in your files, but your slides focus on keys [1]."
+    answer = answer_question(*owner, PK_QUESTION, llm=FakeLLM("[NOT_IN_FILES]\n" + reply))
     assert answer.found is False
-    assert answer.text == NOT_FOUND_TEXT
+    assert answer.text == reply
+    assert [citation.page_number for citation in answer.citations] == [5]
+
+
+def test_untagged_reply_without_citations_is_found(owner: tuple[int, int]) -> None:
+    """A judgement reply with no tag and no citations still counts as found."""
+    answer = answer_question(*owner, PK_QUESTION, llm=FakeLLM("Start with the chapters on keys."))
+    assert answer.found is True
     assert answer.citations == []
 
 
+def test_broad_question_still_asks_the_ai(owner: tuple[int, int]) -> None:
+    """A broad question like the exam focus is sent to the AI instead of getting a fixed reply."""
+    fake = FakeLLM("I can't know your exam, but keys and normalisation look central [1].")
+    answer = answer_question(*owner, "What will the exam focus on?", llm=fake)
+    assert len(fake.calls) == 1
+    assert answer.text != NOT_FOUND_TEXT
+
+
 def test_empty_notebook_skips_llm(owner: tuple[int, int]) -> None:
-    """A notebook with no sources answers NOT_FOUND_TEXT without calling Claude."""
+    """A notebook with no sources answers NOT_FOUND_TEXT without calling the AI."""
     empty = create_notebook(owner[0], "Empty")
     fake = FakeLLM("Should not be used")
     answer = answer_question(owner[0], empty, PK_QUESTION, llm=fake)
@@ -66,15 +85,15 @@ def test_out_of_range_citation_removed(owner: tuple[int, int]) -> None:
 
 
 def test_model_reaches_llm(owner: tuple[int, int]) -> None:
-    """model='claude-opus-5-5' reaches the fake's recorded call."""
+    """model='deepseek-v4-pro' reaches the fake's recorded call."""
     fake = FakeLLM("Answer [1].")
-    answer_question(*owner, PK_QUESTION, llm=fake, model="claude-opus-5-5")
-    assert fake.calls[0]["model"] == "claude-opus-5-5"
+    answer_question(*owner, PK_QUESTION, llm=fake, model="deepseek-v4-pro")
+    assert fake.calls[0]["model"] == "deepseek-v4-pro"
 
 
 @pytest.mark.live
 def test_live_answer(owner: tuple[int, int]) -> None:
-    """Real Claude: the same question is found with a citation on page 5."""
+    """Real DeepSeek: the same question is found with a citation on page 5."""
     answer = answer_question(*owner, PK_QUESTION)
     assert answer.found is True
     assert 5 in [citation.page_number for citation in answer.citations]

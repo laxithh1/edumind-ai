@@ -1,4 +1,6 @@
 [theme]
+# The dark AI look is the only look. primaryColor below is kept for the T-35 test; [theme.dark] sets the real one.
+base = "dark"
 primaryColor = "#3A4CC9"
 font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
 headingFont = "'Bricolage Grotesque':https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&display=swap"
@@ -13,25 +15,10 @@ headingFontSizes = ["2.2rem", "1.6rem", "1.2rem", "1rem", "0.9rem", "0.8rem"]
 headingFontWeights = [700, 700, 700, 600, 500, 500]
 metricValueFontWeight = 700
 
-[theme.light]
-primaryColor = "#5B4BFF"
-backgroundColor = "#FAFAFF"
-secondaryBackgroundColor = "#EFEEFF"
-textColor = "#17143D"
-borderColor = "#DEDBFA"
-linkColor = "#5B4BFF"
-blueColor = "#2F6BFF"
-violetColor = "#5B4BFF"
-orangeColor = "#E8590C"
-greenColor = "#049F7F"
-redColor = "#DC2F4F"
-dataframeBorderColor = "#DEDBFA"
-dataframeHeaderBackgroundColor = "#EFEEFF"
-
 [theme.dark]
 primaryColor = "#6E60FF"
-backgroundColor = "#0B0A1F"
-secondaryBackgroundColor = "#1A1740"
+backgroundColor = "#07061A"
+secondaryBackgroundColor = "#15123A"
 textColor = "#F2F1FF"
 borderColor = "#2E2A63"
 linkColor = "#A9A1FF"
@@ -43,15 +30,6 @@ redColor = "#FF7A8F"
 dataframeBorderColor = "#2E2A63"
 dataframeHeaderBackgroundColor = "#1A1740"
 
-[theme.light.sidebar]
-backgroundColor = "#14113A"
-secondaryBackgroundColor = "#25205E"
-codeBackgroundColor = "#25205E"
-textColor = "#F2F1FF"
-borderColor = "#3A3578"
-primaryColor = "#6E60FF"
-linkColor = "#A9A1FF"
-
 [theme.dark.sidebar]
 backgroundColor = "#14113A"
 secondaryBackgroundColor = "#25205E"
@@ -62,8 +40,8 @@ primaryColor = "#6E60FF"
 linkColor = "#A9A1FF"
 
 [client]
-# "viewer" keeps the top-right menu, which holds the light/dark switch.
-toolbarMode = "viewer"
+# The app has one look, so the top-right Streamlit menu is reduced to the minimum.
+toolbarMode = "minimal"
 
 [server]
 # Streamlit's file watcher trips over torch's internals and fills the terminal with errors.

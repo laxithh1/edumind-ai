@@ -60,7 +60,7 @@ class Citation:
 
 @dataclass
 class Answer:
-    """Claude's answer plus its citations. found is False when the PDFs don't contain the answer."""
+    """The AI's answer plus its citations. found is False when the PDFs don't contain the answer."""
 
     text: str
     citations: list[Citation]
@@ -71,7 +71,7 @@ class Answer:
 
 @dataclass
 class LLMResponse:
-    """The raw text and token counts returned by one Claude call."""
+    """The raw text and token counts returned by one AI call."""
 
     text: str
     input_tokens: int

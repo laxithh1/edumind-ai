@@ -4,29 +4,72 @@ import re
 from typing import Callable
 
 from edumind import config
+from edumind.db.chunks import get_chunks_for_sources
 from edumind.models import Answer, Citation, LLMResponse, RetrievedChunk
 from edumind.rag.llm import ask_llm
 from edumind.rag.retriever import retrieve
+from edumind.rag.summarizer import ready_source_ids
 
 NOT_FOUND_TEXT = "I couldn't find this in your sources. Try rephrasing, or upload a file that covers it."
 
-SYSTEM_PROMPT = """You are EduMind, a study assistant. Answer the student's question using ONLY the numbered sources
-below.
-Rules:
-1. End every sentence that uses a source with its number in square brackets, like [1] or [2][3].
-2. Do not use any outside knowledge.
-3. If the sources do not contain the answer, reply with exactly NOT_FOUND and nothing else.
-4. Be clear and concise. Use short paragraphs or bullet points.
-5. Answer in the same language as the question.
+SYSTEM_PROMPT = """You are EduMind, a friendly study assistant helping a student with their course. Below is an
+outline of the student's course files and the numbered passages that best match their question.
 
-Sources:
+How to answer:
+1. When the passages answer the question, answer from them. End every sentence that uses a passage with its
+   number in square brackets, like [1] or [2][3]. Only use numbers from the passages list.
+2. When the question is about the course but needs your judgement rather than a fact from the files (for
+   example what the exam might focus on, which topics matter most, how to study, or where to start), give a
+   genuinely helpful answer based on the outline and passages. Be honest that it is your judgement: you cannot
+   know what the exam will contain, so never promise it, and suggest confirming with the instructor when it
+   matters. Cite passages where you use them.
+3. You may use general knowledge to explain an idea more simply or give an extra example, but say clearly when
+   something goes beyond the files. Never invent facts about this specific course, such as dates, grading,
+   or what the instructor said.
+4. When the question has nothing to do with the files, say so briefly and naturally, in your own words, and
+   mention what you can help with instead.
+5. Reply in the same language as the question. Be clear and concise. Use short paragraphs or bullet points.
+6. Talk to the student about "your files" or "your slides", never about "passages" or "the outline". Do not
+   cite a passage just to say what the files don't contain.
+7. When your files do not contain the answer, so your main answer comes from general knowledge or you are
+   turning down an off-topic question, put the tag {not_in_files} alone on the first line. The student never
+   sees it. Do not add it when the files answer the question, or for judgement questions about the course.
+
+Course outline (file, page: first lines of the page):
+{outline}
+
+Passages:
 {sources}"""
+
+NO_PASSAGES_TEXT = "(No passage closely matches this question.)"
+# The AI starts its reply with this tag when the answer is not in the files. It is removed before showing.
+NOT_IN_FILES_TAG = "[NOT_IN_FILES]"
 
 CITATION_PATTERN = re.compile(r"\[(\d+)\]")
 
 
+def _course_outline(chunks: list[dict]) -> str:
+    """One short line per page (its first two lines, usually section and slide title) for the whole course."""
+    lines = []
+    seen_pages = set()
+    for chunk in chunks:
+        page = (chunk["file_name"], chunk["page_number"])
+        top_lines = [line.strip() for line in chunk["text"].split("\n") if line.strip()][:2]
+        first_line = " – ".join(top_lines)[: config.OUTLINE_LINE_CHARS]
+        if page in seen_pages or not first_line:
+            continue
+        seen_pages.add(page)
+        lines.append(f"{page[0]}, p. {page[1]}: {first_line}")
+    outline = "\n".join(lines)
+    if len(outline) > config.OUTLINE_MAX_CHARS:
+        outline = outline[: config.OUTLINE_MAX_CHARS].rsplit("\n", 1)[0] + "\n(outline shortened)"
+    return outline
+
+
 def _sources_text(chunks: list[RetrievedChunk]) -> str:
     """Number the passages and label each with its file and page."""
+    if not chunks:
+        return NO_PASSAGES_TEXT
     return "\n\n".join(
         f"[{i}] ({chunk.file_name}, p. {chunk.page_number})\n{chunk.text}"
         for i, chunk in enumerate(chunks, start=1)
@@ -59,15 +102,21 @@ def answer_question(
     llm: Callable[..., LLMResponse] = ask_llm,
     model: str | None = None,
 ) -> Answer:
-    """Answer from the student's sources, or honestly say the answer isn't in them."""
+    """Answer from the student's sources, reasoning carefully when the files don't say it directly."""
     chunks = retrieve(user_id, notebook_id, question, source_ids=source_ids)
-    if not chunks or chunks[0].score < config.MIN_SCORE:
+    if not chunks:
         return Answer(NOT_FOUND_TEXT, [], False)
 
-    system = SYSTEM_PROMPT.format(sources=_sources_text(chunks))
-    reply = llm(system, [{"role": "user", "content": question}], model=model)
-    if reply.text.strip().startswith("NOT_FOUND"):
-        return Answer(NOT_FOUND_TEXT, [], False, reply.input_tokens, reply.output_tokens)
+    # Weak matches only add noise and wrong citations, so they are left out of the passages.
+    passages = [chunk for chunk in chunks if chunk.score >= config.MIN_SCORE]
+    ready_ids = ready_source_ids(user_id, notebook_id, source_ids, "answerer")
+    outline = _course_outline(get_chunks_for_sources(ready_ids))
 
-    text, citations = _extract_citations(reply.text, chunks)
-    return Answer(text, citations, True, reply.input_tokens, reply.output_tokens)
+    system = SYSTEM_PROMPT.format(
+        outline=outline, sources=_sources_text(passages), not_in_files=NOT_IN_FILES_TAG
+    )
+    reply = llm(system, [{"role": "user", "content": question}], model=model)
+    found = NOT_IN_FILES_TAG not in reply.text
+    text = reply.text.replace(NOT_IN_FILES_TAG, "").strip()
+    text, citations = _extract_citations(text, passages)
+    return Answer(text, citations, found, reply.input_tokens, reply.output_tokens)

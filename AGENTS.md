@@ -7,11 +7,11 @@
 
 **EduMind AI** is a Streamlit web app for students. A student signs up, creates a **notebook** (one per course), uploads course **PDFs**, and then:
 
-- asks questions and gets answers **only from those PDFs**, with **file + page citations**
+- asks questions and gets answers **based on those PDFs**, with **file + page citations**. When a question needs judgement (for example "what will the exam focus on?"), the AI answers carefully and says it is its own judgement
 - generates **summaries** of a file or the whole notebook
 - generates **multiple-choice quizzes** and gets a score
 
-The method is **RAG (Retrieval-Augmented Generation)**: find the relevant passages first, then let the AI write only from them. If the answer is not in the PDFs, the app says so.
+The method is **RAG (Retrieval-Augmented Generation)**: find the relevant passages first, then let the AI write from them. If the answer is not in the PDFs, the app says so clearly before it offers any general knowledge.
 
 This is a university graduation project (Nişantaşı University, fall 2026). The goal for December is a fully working demo, not a public product.
 
@@ -26,7 +26,7 @@ This is a university graduation project (Nişantaşı University, fall 2026). Th
 | Vector search | `faiss-cpu` |
 | Database | SQLite through Python's built-in `sqlite3` |
 | Passwords | `bcrypt` |
-| AI model | Anthropic Claude through the official `anthropic` Python SDK |
+| AI model | DeepSeek (`deepseek-flash`, `deepseek-v4-pro`) through the official `anthropic` Python SDK, pointed at DeepSeek's Anthropic-compatible endpoint (`config.LLM_BASE_URL`) |
 | Settings | `python-dotenv` + `edumind/config.py` |
 | Tests | `pytest` |
 
@@ -71,7 +71,7 @@ edumind-ai/
 2. **Never change expected values in a test to make it pass.** Fix the code instead.
 3. **Keep the layers separate.**
    - `edumind/rag/` never imports `streamlit`.
-   - `edumind/ui/` never calls FAISS, the embedding model, or the Anthropic SDK directly. It calls functions in `edumind/rag/` and `edumind/db/`.
+   - `edumind/ui/` never calls FAISS, the embedding model, or the `anthropic` SDK directly. It calls functions in `edumind/rag/` and `edumind/db/`.
 4. **All settings come from `edumind/config.py`.** No hardcoded paths, model names, sizes, or limits anywhere else.
 5. **Secrets stay out of code.** The API key is read from `.env` through `config`. Never print it, never commit `.env` or `data/`.
 6. **Every function that touches a student's data takes `user_id` and checks ownership.** A student can never read, change, or delete another student's notebooks, files, chats, summaries, or quizzes. The only exceptions are the internal helpers in `edumind/db/chunks.py` and `edumind/rag/vector_store.py`, which are called only after ownership has already been checked.
@@ -94,16 +94,17 @@ edumind-ai/
 - Tests live in `tests/test_<module>.py` and use `pytest`.
 - Test PDFs come from `tests/fixtures/make_fixtures.py`: `sample.pdf` (12 pages), `second.pdf` (3 pages), `scanned.pdf` (image only), `not_a_pdf.pdf` (broken file). Their exact content is listed in task T-03.
 - Tests use a **temporary data folder** through the `tmp_data` fixture in `tests/conftest.py`. Never write to the real `data/` folder in a test.
-- Tests **must not call the real Claude API**. Use `FakeLLM` from `tests/fakes.py`. A test that needs the real API is marked `@pytest.mark.live` and is skipped by default.
+- Tests **must not call the real DeepSeek API**. Use `FakeLLM` from `tests/fakes.py`. A test that needs the real API is marked `@pytest.mark.live` and is skipped by default.
 - Normal test run: `python -m pytest -v -m "not live"`
 - When a task gives expected values (page numbers, counts, messages), the tests must assert exactly those values.
 
 ## 7. Track rules
 
 **Track A, AI pipeline (`edumind/rag/`)**
-- Functions that call Claude accept an `llm` argument that defaults to `ask_llm`, so tests can pass `FakeLLM`.
-- Every passage sent to Claude carries its file name and page number.
-- Claude may only answer from the passages it is given. If they don't contain the answer, it must say so.
+- Functions that call the AI accept an `llm` argument that defaults to `ask_llm`, so tests can pass `FakeLLM`.
+- Every passage sent to the AI carries its file name and page number.
+- Facts about the course come only from the passages, with citations. The AI may add judgement or general knowledge only when it clearly labels it, and never invents course facts (dates, grading, what the instructor said).
+- When the files don't contain the answer, the AI says so and starts its reply with the hidden `[NOT_IN_FILES]` tag, which sets `Answer.found` to False. The evaluation's honesty score depends on this.
 - The embedding model is loaded once and reused.
 
 **Track B, data and accounts (`edumind/db/`, `edumind/auth/`)**

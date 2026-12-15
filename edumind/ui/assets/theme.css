@@ -1,15 +1,31 @@
 /* EduMind design system. Colors that must work in light and dark are mixed from currentColor. */
 
-/* --- Page --- */
+/* --- Page: dark AI glow. Slow aurora blobs over a faint dot grid. --- */
 .stApp::before {
+  content: "";
+  position: fixed;
+  inset: -10%;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(700px 480px at 85% 0%, rgba(110, 96, 255, 0.28), transparent 70%),
+    radial-gradient(620px 420px at 0% 100%, rgba(18, 184, 196, 0.20), transparent 70%),
+    radial-gradient(520px 360px at 45% 55%, rgba(122, 61, 240, 0.10), transparent 70%);
+  animation: aurora 22s ease-in-out infinite alternate;
+}
+.stApp::after {
   content: "";
   position: fixed;
   inset: 0;
   pointer-events: none;
   z-index: 0;
-  background:
-    radial-gradient(900px 500px at 88% -8%, rgba(91, 75, 255, 0.13), transparent 70%),
-    radial-gradient(700px 420px at 4% 104%, rgba(18, 184, 196, 0.11), transparent 70%);
+  background-image: radial-gradient(rgba(169, 161, 255, 0.13) 1px, transparent 1px);
+  background-size: 26px 26px;
+  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.9), transparent 75%);
+}
+@keyframes aurora {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  100% { transform: translate3d(-3%, 2%, 0) scale(1.08); }
 }
 [data-testid="stMain"] { position: relative; z-index: 1; }
 [data-testid="stHeader"] { background: transparent; }
@@ -145,7 +161,7 @@ button:focus-visible, [role="tab"]:focus-visible, a:focus-visible {
 }
 :has(> .st-key-panel_sources), :has(> .st-key-panel_chat), :has(> .st-key-panel_tools),
 .st-key-panel_sources, .st-key-panel_chat, .st-key-panel_tools {
-  height: max(590px, calc(100vh - 150px)) !important;
+  height: max(590px, calc(100vh - 215px)) !important;
   max-height: none !important;
 }
 .st-key-panel_sources, .st-key-panel_chat, .st-key-panel_tools {
@@ -157,7 +173,7 @@ button:focus-visible, [role="tab"]:focus-visible, a:focus-visible {
 
 :has(> .st-key-chat_history) { flex: 0 0 auto !important; }
 :has(> .st-key-chat_history), .st-key-chat_history {
-  height: max(420px, calc(100vh - 320px)) !important;
+  height: max(420px, calc(100vh - 385px)) !important;
   max-height: none !important;
 }
 
@@ -258,3 +274,298 @@ button:focus-visible, [role="tab"]:focus-visible, a:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+
+/* ================= Dark AI glow: top bar, dashboard, pages ================= */
+
+/* Streamlit's own header is not needed: the top bar replaces it */
+[data-testid="stHeader"] { height: 0; min-height: 0; }
+[data-testid="stToolbar"] { top: 0.6rem; }
+[data-testid="stMainBlockContainer"] { padding-top: 0.9rem; }
+@media (min-width: 761px) {
+  [data-testid="stExpandSidebarButton"], [data-testid="stSidebarCollapsedControl"] { display: none; }
+}
+
+/* --- Top bar --- */
+.st-key-topbar {
+  position: sticky;
+  top: 0.6rem;
+  z-index: 50;
+  padding: 0.45rem 0.6rem 0.45rem 1rem;
+  margin-bottom: 1.4rem;
+  border-radius: 1.1rem;
+  background: rgba(16, 13, 46, 0.72);
+  border: 1px solid rgba(169, 161, 255, 0.16);
+  backdrop-filter: blur(16px) saturate(140%);
+  box-shadow: 0 18px 40px -26px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+.tb-brand { display: flex; align-items: center; margin-right: 1.2rem; }
+.tb-brand img { display: block; height: 30px; width: auto; }
+[class*="st-key-nav_"] button {
+  padding: 0.35rem 0.85rem;
+  border-radius: 0.75rem;
+  color: rgba(242, 241, 255, 0.72);
+  transition: background 0.15s ease, color 0.15s ease;
+}
+[class*="st-key-nav_"] button:hover { color: #FFFFFF; background: rgba(169, 161, 255, 0.10); }
+[class*="st-key-nav_"][class*="_on"] button {
+  color: #FFFFFF;
+  background: linear-gradient(120deg, rgba(110, 96, 255, 0.30), rgba(18, 184, 196, 0.18));
+  box-shadow: inset 0 0 0 1px rgba(169, 161, 255, 0.28);
+}
+.tb-pill {
+  display: inline-block;
+  padding: 0.3rem 0.75rem;
+  border-radius: 99px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: #CFC9FF;
+  background: rgba(110, 96, 255, 0.12);
+  border: 1px solid rgba(110, 96, 255, 0.35);
+  white-space: nowrap;
+}
+.st-key-profile_menu button {
+  border-radius: 99px;
+  padding: 0.25rem 0.8rem 0.25rem 0.4rem;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(169, 161, 255, 0.22);
+}
+.st-key-profile_menu button [data-testid="stIconMaterial"] {
+  font-size: 1.6rem;
+  color: #A9A1FF;
+}
+[data-testid="stPopoverBody"] {
+  min-width: 15rem;
+  border-radius: 1rem;
+  background: rgba(20, 17, 58, 0.96);
+  border: 1px solid rgba(169, 161, 255, 0.2);
+  backdrop-filter: blur(14px);
+}
+[class*="st-key-menu_"] button { width: 100%; justify-content: flex-start; padding: 0.35rem 0.3rem; }
+
+/* --- Home hero: glass with a glowing edge instead of a flat gradient --- */
+.st-key-home_hero {
+  padding: 1.7rem 2rem 1.5rem;
+  border-radius: 1.6rem;
+  background:
+    radial-gradient(500px 220px at 90% 10%, rgba(18, 184, 196, 0.35), transparent 70%),
+    linear-gradient(120deg, rgba(43, 33, 144, 0.95) 0%, rgba(91, 75, 255, 0.85) 55%, rgba(18, 140, 196, 0.75) 120%);
+  border: 1px solid rgba(169, 161, 255, 0.35);
+  box-shadow: 0 30px 70px -30px rgba(110, 96, 255, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+}
+.st-key-home_hero [data-testid="stHtml"]:first-child { margin-bottom: -0.4rem; }
+.hero-kicker {
+  display: inline-block;
+  padding: 0.25rem 0.7rem;
+  border-radius: 99px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: #FFFFFF;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+/* --- Study numbers --- */
+.st-key-stats_row { margin: 0.4rem 0 0.6rem; }
+.st-key-stats_row [data-testid="stMetric"] {
+  flex: 1 1 12rem;
+  padding: 1rem 1.15rem;
+  border-radius: 1.2rem;
+  background: linear-gradient(160deg, rgba(110, 96, 255, 0.12), rgba(18, 184, 196, 0.04));
+  border: 1px solid rgba(169, 161, 255, 0.18);
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+.st-key-stats_row [data-testid="stMetric"]:hover {
+  transform: translateY(-2px);
+  border-color: rgba(18, 184, 196, 0.5);
+}
+.st-key-stats_row [data-testid="stMetricValue"] {
+  background: linear-gradient(120deg, #FFFFFF, #A9A1FF 60%, #5EE6EE);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.st-key-stats_row [data-testid="stMetricLabel"] { opacity: 0.75; }
+
+/* --- Page titles (Settings, Help) get the gradient ink --- */
+.st-key-page_intro h1 {
+  background: linear-gradient(120deg, #FFFFFF 10%, #A9A1FF 55%, #5EE6EE 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* --- Glass cards everywhere --- */
+[class*="st-key-nbcard_"], [class*="st-key-help_step_"], .st-key-help_about {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.015));
+  border: 1px solid rgba(169, 161, 255, 0.16) !important;
+  backdrop-filter: blur(10px);
+}
+[class*="st-key-nbcard_"]:hover {
+  border-color: rgba(110, 96, 255, 0.55) !important;
+  box-shadow: 0 0 0 1px rgba(110, 96, 255, 0.25), 0 26px 50px -24px rgba(110, 96, 255, 0.8);
+}
+[class*="st-key-help_step_"] h3 { color: #A9A1FF; }
+.st-key-panel_sources, .st-key-panel_chat, .st-key-panel_tools {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.012));
+  border-color: rgba(169, 161, 255, 0.16) !important;
+}
+.st-key-panel_chat { box-shadow: 0 0 0 1px rgba(110, 96, 255, 0.12), 0 30px 70px -40px rgba(110, 96, 255, 0.8); }
+
+/* Inputs: a soft glow when focused */
+[data-baseweb="input"]:focus-within, [data-testid="stChatInput"]:focus-within, [data-baseweb="select"]:focus-within > div {
+  box-shadow: 0 0 0 1px rgba(110, 96, 255, 0.7), 0 0 22px -6px rgba(110, 96, 255, 0.8);
+}
+
+/* Tabs: a gradient underline */
+[data-baseweb="tab-highlight"] { background: linear-gradient(90deg, #6E60FF, #12B8C4); height: 3px; border-radius: 3px; }
+
+/* Expanders (FAQ) */
+[data-testid="stExpander"] details {
+  border: 1px solid rgba(169, 161, 255, 0.16);
+  background: rgba(255, 255, 255, 0.025);
+}
+[data-testid="stExpander"] details:hover { border-color: rgba(110, 96, 255, 0.45); }
+
+@media (max-width: 760px) {
+  .tb-pill { display: none; }
+  .st-key-topbar { position: static; }
+}
+
+
+/* ================= Mockup pass: calmer cards, yellow = highlight, gradient only on + and Send ================= */
+
+/* Primary buttons are a quiet violet outline now; the gradient is kept for the + mark and Send */
+[data-testid="stBaseButton-primary"],
+[data-testid="stBaseButton-primaryFormSubmit"] {
+  background: rgba(123, 108, 255, 0.12);
+  border: 1px solid #7B6CFF;
+  box-shadow: none;
+}
+[data-testid="stBaseButton-primary"]:hover,
+[data-testid="stBaseButton-primaryFormSubmit"]:hover {
+  background: rgba(123, 108, 255, 0.22);
+  box-shadow: none;
+  filter: none;
+}
+
+/* Top bar: avatar is a yellow circle with the first letter */
+.tb-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  font-weight: 700;
+  color: #1A1640;
+  background: #FFE34D;
+}
+.st-key-profile_menu button { border: 0; background: transparent; padding-left: 0.2rem; }
+
+/* Home title: a highlighter stroke under "notebooks", and the small numbers on the right */
+.st-key-home_head { justify-content: space-between; margin: 0.6rem 0 1.6rem; flex-wrap: wrap; gap: 1.5rem; }
+.st-key-home_title { width: auto; flex: 1 1 20rem; gap: 0.2rem; }
+.st-key-home_title [data-testid="stCaptionContainer"] p { font-size: 0.95rem; color: #A9A6D6; }
+.st-key-home_title h3 {
+  display: inline;
+  padding: 0;
+  font-size: 2.75rem !important;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  background: linear-gradient(#FFE34D, #FFE34D) no-repeat right 0.05em bottom 0.08em / 62% 0.3em;
+}
+.home-stats { display: flex; gap: 1.75rem; color: #A9A6D6; font-size: 0.875rem; }
+.home-stats strong {
+  display: block;
+  color: #EDEBFF;
+  font-family: "Bricolage Grotesque", sans-serif;
+  font-size: 1.4rem;
+}
+
+/* Cards: one flat colour, a soft border, lift on hover */
+[class*="st-key-nbcard_"], .st-key-new_notebook_box, .st-key-quiz_prompt {
+  min-height: 15rem;
+  padding: 1.5rem !important;
+  border-radius: 1.15rem !important;
+  background: #15133A;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  backdrop-filter: none;
+  box-shadow: none;
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+[class*="st-key-nbcard_"]:hover, .st-key-new_notebook_box:hover {
+  transform: translateY(-3px);
+  border-color: rgba(255, 255, 255, 0.18) !important;
+  box-shadow: none;
+}
+[class*="st-key-nbcard_top_"] { min-height: 0; padding: 0 !important; background: none; border: 0 !important; }
+[class*="st-key-nbcard_top_"]:hover { transform: none; }
+[class*="st-key-nbcard_"] [data-testid="stMarkdownContainer"] strong { font-size: 1.1rem; font-weight: 600; }
+.nb-badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 3.25rem;
+  height: 3.25rem;
+  border-radius: 0.9rem;
+  font-family: "Bricolage Grotesque", sans-serif;
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+.nb-badge.c0 { background: #3B2F9E; color: #C9C4FF; }
+.nb-badge.c1 { background: #1E4A86; color: #B9DBFF; }
+.nb-badge.c2 { background: #0E5A5F; color: #A8F0EC; }
+.nb-badge.c3 { background: #5A2A78; color: #E7C4FF; }
+[class*="st-key-nbmenu_"] button { border: 0; background: transparent; color: #A9A6D6; min-height: 2.75rem; }
+[class*="st-key-open_"] button {
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: transparent;
+  border-radius: 0.65rem;
+  padding: 0.5rem 1.1rem;
+}
+[class*="st-key-open_"] button:hover { border-color: #7B6CFF; background: rgba(123, 108, 255, 0.1); }
+
+/* New notebook: a dashed card with the only gradient on the page */
+.st-key-new_notebook_box {
+  background: transparent;
+  border: 1.5px dashed rgba(255, 255, 255, 0.2) !important;
+  justify-content: center;
+}
+.new-nb { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; text-align: center; }
+.new-nb b { font-size: 1rem; }
+.new-nb small { color: #A9A6D6; font-size: 0.8rem; }
+.new-nb-plus {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 3.25rem;
+  height: 3.25rem;
+  margin-bottom: 0.3rem;
+  border-radius: 50%;
+  font-size: 1.8rem;
+  font-weight: 300;
+  color: #FFFFFF;
+  background: linear-gradient(135deg, #5B4BFF, #2E8FE0);
+  box-shadow: 0 8px 24px rgba(91, 75, 255, 0.4);
+}
+.st-key-new_notebook_box [data-testid="stForm"] { padding: 0; background: none; }
+
+/* Test yourself */
+.st-key-quiz_prompt { min-height: 0; margin-top: 1.5rem; padding: 1.5rem 2rem !important; gap: 1.25rem; }
+.st-key-quiz_prompt_text { flex: 1 1 18rem; gap: 0.1rem; }
+.qp-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 3.25rem;
+  height: 3.25rem;
+  border-radius: 0.9rem;
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: #FFE34D;
+  background: rgba(255, 227, 77, 0.14);
+}
+.st-key-start_quiz button { border: 1px solid rgba(255, 255, 255, 0.16); background: transparent; }

@@ -74,3 +74,18 @@ def set_ui_value(key: str, value: Any) -> None:
 def clear_ui_value(key: str) -> None:
     """Remove a small piece of screen state."""
     st.session_state.pop(PREFIX + "ui_" + key, None)
+
+
+PAGE_KEY = PREFIX + "page"
+PAGES = ("home", "settings", "help")
+
+
+def get_page() -> str:
+    """The page picked in the top bar: home, settings or help."""
+    return st.session_state.get(PAGE_KEY, "home")
+
+
+def go_to(page: str) -> None:
+    """Open a page from the top bar. Leaving home also closes any open notebook."""
+    st.session_state[PAGE_KEY] = page if page in PAGES else "home"
+    close_notebook()

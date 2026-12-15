@@ -7,3 +7,5 @@ bcrypt
 anthropic
 python-dotenv
 pytest
+Authlib>=1.3.2
+Authlib
