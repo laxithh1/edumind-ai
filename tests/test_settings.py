@@ -96,7 +96,7 @@ def _signed_up_app() -> AppTest:
 def test_top_bar_opens_help_and_settings(tmp_data: Path) -> None:
     """Help in the top bar and Settings in the profile menu open their pages."""
     at = _signed_up_app()
-    assert any("Good" in h.value and "Sara" in h.value for h in at.header)
+    assert any("Good" in c.value and "Sara" in c.value for c in at.caption)
     at.button(key="nav_help_off").click().run()
     assert not at.exception
     assert any(t.value == "Help & FAQ" for t in at.title)

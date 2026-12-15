@@ -345,3 +345,9 @@
   height: 1px;
   background: rgba(169, 161, 255, 0.25);
 }
+
+/* The login card keeps the gradient: it is the one main action on this page */
+.st-key-auth_card [data-testid="stBaseButton-primaryFormSubmit"] {
+  background: linear-gradient(120deg, #5B4BFF 0%, #4A7BFF 55%, #12B8C4 130%);
+  border: 0;
+}

@@ -230,3 +230,4 @@ __pycache__/
 *.pyc
 # Test PDFs are part of the repo
 !tests/fixtures/*.pdf
+.streamlit/secrets.toml

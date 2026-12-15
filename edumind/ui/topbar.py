@@ -1,12 +1,14 @@
 """The top navigation bar: logo, page links and the profile menu. It only displays and switches pages."""
 
+from html import escape
+
 import streamlit as st
 
 from edumind.ui import session, style
 from edumind.ui.auth_page import log_out
 
 NAV_ITEMS = [
-    ("home", "Home", ":material/home:"),
+    ("home", "Notebooks", ":material/menu_book:"),
     ("help", "Help", ":material/help:"),
 ]
 
@@ -22,13 +24,14 @@ def render_topbar(user: dict) -> None:
                 session.go_to(page)
                 st.rerun()
         st.space("stretch")
-        st.html('<span class="tb-pill">✦ AI study assistant</span>', width="content")
         _render_profile_menu(user)
 
 
 def _render_profile_menu(user: dict) -> None:
     """The profile button on the right; it opens Settings, Help and Log out."""
-    with st.popover(user["first_name"], icon=":material/account_circle:", key="profile_menu"):
+    initial = escape(user["first_name"][:1].upper() or "?")
+    st.html(f'<span class="tb-avatar" aria-hidden="true">{initial}</span>', width="content")
+    with st.popover(user["first_name"], key="profile_menu"):
         st.markdown(f"**{user['first_name']}**")
         st.caption(user["email"])
         st.divider()
