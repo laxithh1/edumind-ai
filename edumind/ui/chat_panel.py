@@ -26,14 +26,16 @@ def _render_message(message: dict) -> None:
                 render_answer(message["content"], message["citations"], key=f"message_{message['id']}", found=found)
 
 
-def _ask(user: dict, notebook_id: int, question: str) -> None:
-    """Save the question, get the answer, save it and show the updated chat."""
+def _ask(user: dict, notebook_id: int, question: str, history: list[dict]) -> None:
+    """Save the question, get the answer (the AI sees the chat so far), save it and show the updated chat."""
     message_id = add_message(user["id"], notebook_id, "user", question)
     with st.container(key=f"bubble_user_{message_id}"), st.chat_message("user", avatar=AVATARS["user"]):
         st.markdown(question)
     with st.spinner("Searching your sources…"):
         answer = answerer.answer_question(
-            user["id"], notebook_id, question, source_ids=session.get_selected_source_ids(notebook_id)
+            user["id"], notebook_id, question,
+            source_ids=session.get_selected_source_ids(notebook_id),
+            history=history,
         )
     add_message(user["id"], notebook_id, "assistant", answer.text, answer.citations)
     st.rerun()
@@ -62,6 +64,6 @@ def render_chat_panel(user: dict, notebook_id: int) -> None:
     if question:
         with history:
             try:
-                _ask(user, notebook_id, question)
+                _ask(user, notebook_id, question, messages)
             except EduMindError as error:
                 st.error(error.user_message)

@@ -31,7 +31,10 @@ How to answer:
 5. Reply in the same language as the question. Be clear and concise. Use short paragraphs or bullet points.
 6. Talk to the student about "your files" or "your slides", never about "passages" or "the outline". Do not
    cite a passage just to say what the files don't contain.
-7. When your files do not contain the answer, so your main answer comes from general knowledge or you are
+7. The earlier messages are this chat so far. Use them to understand follow-up questions such as "explain
+   that more simply" or "what about the second one?". Cite only the passages listed below: numbers in
+   earlier answers no longer apply.
+8. When your files do not contain the answer, so your main answer comes from general knowledge or you are
    turning down an off-topic question, put the tag {not_in_files} alone on the first line. The student never
    sees it. Do not add it when the files answer the question, or for judgement questions about the course.
 
@@ -93,6 +96,44 @@ def _extract_citations(text: str, chunks: list[RetrievedChunk]) -> tuple[str, li
     return cleaned, list(citations.values())
 
 
+def _memory_messages(history: list[dict] | None, question: str) -> list[dict]:
+    """The last few chat messages plus the new question, in the user/assistant order the API needs."""
+    messages: list[dict] = []
+    for item in (history or [])[-config.CHAT_MEMORY_MESSAGES:]:
+        text = item["content"]
+        if item["role"] == "assistant":
+            # Old citation numbers point to old passages, so they are removed.
+            text = CITATION_PATTERN.sub("", text)[: config.CHAT_MEMORY_ANSWER_CHARS]
+        if not messages and item["role"] != "user":
+            continue  # the conversation sent to the AI must start with a question
+        if messages and messages[-1]["role"] == item["role"]:
+            messages[-1]["content"] += "\n\n" + text
+        else:
+            messages.append({"role": item["role"], "content": text})
+    if messages and messages[-1]["role"] == "user":
+        messages[-1]["content"] += "\n\n" + question
+    else:
+        messages.append({"role": "user", "content": question})
+    return messages
+
+
+def _retrieve_with_memory(
+    user_id: int, notebook_id: int, question: str, source_ids: list[int] | None, history: list[dict] | None
+) -> list[RetrievedChunk]:
+    """Search for the question, and also for the previous question plus this one, so a short
+    follow-up like "and its disadvantages?" still finds the right pages. Best matches first."""
+    chunks = retrieve(user_id, notebook_id, question, source_ids=source_ids)
+    earlier = [item["content"] for item in (history or []) if item["role"] == "user"]
+    if not earlier:
+        return chunks
+    combined = retrieve(user_id, notebook_id, f"{earlier[-1]} {question}", source_ids=source_ids)
+    best: dict[int, RetrievedChunk] = {}
+    for chunk in chunks + combined:
+        if chunk.chunk_id not in best or chunk.score > best[chunk.chunk_id].score:
+            best[chunk.chunk_id] = chunk
+    return sorted(best.values(), key=lambda chunk: chunk.score, reverse=True)[: config.TOP_K]
+
+
 def answer_question(
     user_id: int,
     notebook_id: int,
@@ -102,8 +143,11 @@ def answer_question(
     llm: Callable[..., LLMResponse] = ask_llm,
     model: str | None = None,
 ) -> Answer:
-    """Answer from the student's sources, reasoning carefully when the files don't say it directly."""
-    chunks = retrieve(user_id, notebook_id, question, source_ids=source_ids)
+    """Answer from the student's sources, reasoning carefully when the files don't say it directly.
+
+    history is the chat so far (dicts with role and content, oldest first), so follow-ups make sense.
+    """
+    chunks = _retrieve_with_memory(user_id, notebook_id, question, source_ids, history)
     if not chunks:
         return Answer(NOT_FOUND_TEXT, [], False)
 
@@ -115,7 +159,7 @@ def answer_question(
     system = SYSTEM_PROMPT.format(
         outline=outline, sources=_sources_text(passages), not_in_files=NOT_IN_FILES_TAG
     )
-    reply = llm(system, [{"role": "user", "content": question}], model=model)
+    reply = llm(system, _memory_messages(history, question), model=model)
     found = NOT_IN_FILES_TAG not in reply.text
     text = reply.text.replace(NOT_IN_FILES_TAG, "").strip()
     text, citations = _extract_citations(text, passages)
