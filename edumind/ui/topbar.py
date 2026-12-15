@@ -3,6 +3,7 @@
 import streamlit as st
 
 from edumind.ui import session, style
+from edumind.ui.auth_page import log_out
 
 NAV_ITEMS = [
     ("home", "Home", ":material/home:"),
@@ -38,5 +39,5 @@ def _render_profile_menu(user: dict) -> None:
             session.go_to("help")
             st.rerun()
         if st.button("Log out", icon=":material/logout:", type="tertiary", key="menu_logout"):
-            session.logout()
+            log_out()
             st.rerun()

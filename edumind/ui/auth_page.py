@@ -3,7 +3,7 @@
 import streamlit as st
 
 from edumind import config
-from edumind.auth.service import log_in, sign_up
+from edumind.auth.service import log_in, sign_in_with_google, sign_up
 from edumind.errors import EduMindError
 from edumind.ui import landing, session, style
 
@@ -15,6 +15,10 @@ def render_auth_page() -> None:
     with intro:
         landing.render_intro()
         with st.container(border=True, key="auth_card"):
+            if google_ready():
+                if st.button("Continue with Google", width="stretch", key="google_login"):
+                    st.login()
+                st.html('<div class="auth-or"><span>or use your email</span></div>')
             login_tab, signup_tab = st.tabs(["Log in", "Sign up"])
             with login_tab:
                 _render_login_form()
@@ -59,3 +63,33 @@ def _render_signup_form() -> None:
             return
         session.login_user(user)
         st.rerun()
+
+
+def google_ready() -> bool:
+    """True when .streamlit/secrets.toml has the [auth] settings for Google sign-in."""
+    try:
+        return "auth" in st.secrets
+    except FileNotFoundError:
+        return False
+
+
+def sync_google_login() -> None:
+    """After Google sends the student back, log them in to their EduMind account."""
+    if session.is_logged_in() or not google_ready() or not st.user.is_logged_in:
+        return
+    try:
+        user = sign_in_with_google(
+            st.user.get("email", ""), st.user.get("name", ""), bool(st.user.get("email_verified", False))
+        )
+    except EduMindError as error:
+        st.error(error.user_message)
+        st.logout()
+        return
+    session.login_user(user)
+
+
+def log_out() -> None:
+    """Log out of EduMind, and out of Google too if that is how the student signed in."""
+    session.logout()
+    if google_ready() and st.user.is_logged_in:
+        st.logout()

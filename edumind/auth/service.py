@@ -109,3 +109,20 @@ def delete_account(user: dict, password: str) -> None:
     for notebook in list_notebooks(user["id"]):
         delete_notebook_data(user["id"], notebook["id"])
     delete_user(user["id"])
+
+
+def sign_in_with_google(email: str, name: str, email_verified: bool) -> dict:
+    """Log in the student Google confirmed. A first visit creates their account."""
+    import secrets
+
+    if not email_verified:
+        raise EduMindError("Google hasn't verified this email address, so it can't be used to sign in.", "auth")
+    clean_email = email.strip().lower()
+    record = get_user_by_email(clean_email)
+    if record is None:
+        first_name = (name.strip().split(" ")[0] if name.strip() else clean_email.split("@")[0])
+        first_name = first_name[: config.FIRST_NAME_MAX]
+        # Google accounts have no EduMind password: store the hash of a random one nobody knows.
+        user_id = create_user(first_name, clean_email, hash_password(secrets.token_urlsafe(32)))
+        return {"id": user_id, "first_name": first_name, "email": clean_email}
+    return {"id": record["id"], "first_name": record["first_name"], "email": record["email"]}

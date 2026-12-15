@@ -5,7 +5,7 @@ import streamlit as st
 from edumind import config
 from edumind.db.connection import init_db
 from edumind.ui import session, style
-from edumind.ui.auth_page import render_auth_page
+from edumind.ui.auth_page import log_out, render_auth_page, sync_google_login
 from edumind.ui.help_page import render_help_page
 from edumind.ui.notebook_view import render_notebook_view
 from edumind.ui.notebooks_page import render_notebooks_page
@@ -35,6 +35,7 @@ def main() -> None:
     """Show the login screen, or the top bar and the chosen page."""
     safe_render("Setup", setup, str(config.data_dir()))
 
+    safe_render("Google sign-in", sync_google_login)
     if not session.is_logged_in():
         safe_render("Login", render_auth_page)
         return
@@ -46,7 +47,7 @@ def main() -> None:
         st.space("small")
         st.markdown(f":material/person: Logged in as {user['first_name']}")
         if st.button("Log out", icon=":material/logout:", width="stretch", key="sidebar_logout"):
-            session.logout()
+            log_out()
             st.rerun()
 
     notebook_id = session.get_open_notebook()

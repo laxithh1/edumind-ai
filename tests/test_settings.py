@@ -103,3 +103,31 @@ def test_top_bar_opens_help_and_settings(tmp_data: Path) -> None:
     at.button(key="menu_settings").click().run()
     assert not at.exception
     assert any(t.value == "Settings" for t in at.title)
+
+
+def test_google_first_visit_creates_account(tmp_data: Path) -> None:
+    """A verified Google email with no account gets one, named after the first name."""
+    init_db()
+    from edumind.auth.service import sign_in_with_google
+
+    user = sign_in_with_google("Ali.Kaya@Gmail.com", "Ali Kaya", True)
+    assert user["first_name"] == "Ali"
+    assert user["email"] == "ali.kaya@gmail.com"
+    assert sign_in_with_google("ali.kaya@gmail.com", "Ali Kaya", True)["id"] == user["id"]
+
+
+def test_google_uses_existing_account(tmp_data: Path) -> None:
+    """Google sign-in with the email of a password account logs in to that same account."""
+    user = _user()
+    from edumind.auth.service import sign_in_with_google
+
+    assert sign_in_with_google("sara@example.com", "Sara Y", True)["id"] == user["id"]
+
+
+def test_google_unverified_email_refused(tmp_data: Path) -> None:
+    """An email Google hasn't verified is refused."""
+    init_db()
+    from edumind.auth.service import sign_in_with_google
+
+    with pytest.raises(EduMindError, match="hasn't verified"):
+        sign_in_with_google("x@gmail.com", "X", False)
