@@ -89,19 +89,26 @@ def _render_results(notebook_id: int) -> None:
             st.error(f"{name}: {result['error_message']}")
 
 
-def _render_source(user: dict, notebook_id: int, source: dict) -> None:
-    """One source with its status and a Delete button that asks first."""
+def _render_source(user: dict, notebook_id: int, source: dict) -> bool:
+    """One compact source row: a tick box, the name and pages, and a ⋯ menu. Returns True when ticked."""
     source_id = source["id"]
     confirm_key = f"confirm_remove_{source_id}"
-    with st.container(border=True, key=f"source_card_{source_id}"):
-        st.markdown(f":material/description: **{source['file_name']}**")
-        st.caption(f"{source['page_count']} pages · {_status_label(source)}")
-
-        if not session.get_ui_value(confirm_key):
+    ready = source["status"] == "ready"
+    with st.container(horizontal=True, vertical_alignment="center", gap="small", wrap=False, key=f"source_card_{source_id}"):
+        ticked = st.checkbox(
+            f"Use {source['file_name']}", value=ready, disabled=not ready,
+            key=f"use_source_{source_id}", label_visibility="collapsed",
+        )
+        with st.container(key=f"source_text_{source_id}"):
+            st.markdown(f"**{source['file_name']}**")
+            st.caption(f"{source['page_count']} pages · {_status_label(source)}")
+        with st.popover("", icon=":material/more_horiz:", type="tertiary", key=f"srcmenu_{source_id}", help="Source options"):
             if st.button("Delete", key=f"remove_{source_id}", type="tertiary", icon=":material/delete:"):
                 session.set_ui_value(confirm_key, True)
                 st.rerun()
-            return
+
+    if session.get_ui_value(confirm_key):
+        st.caption(f"Remove {source['file_name']} from this notebook?")
         yes_col, cancel_col = st.columns(2)
         if yes_col.button("Yes, remove", key=f"remove_yes_{source_id}", type="primary", width="stretch"):
             indexer.remove_source(user["id"], source_id)
@@ -111,14 +118,30 @@ def _render_source(user: dict, notebook_id: int, source: dict) -> None:
         if cancel_col.button("Cancel", key=f"remove_cancel_{source_id}", width="stretch"):
             session.clear_ui_value(confirm_key)
             st.rerun()
+    return ready and ticked
+
+
+def _save_selection(notebook_id: int, sources: list[dict], ticked_ids: list[int]) -> None:
+    """Remember which sources the answers use. All ready ones ticked (or none) means "use all"."""
+    ready_ids = [source["id"] for source in sources if source["status"] == "ready"]
+    if not ticked_ids or len(ticked_ids) == len(ready_ids):
+        session.set_selected_source_ids(notebook_id, None)
+    else:
+        session.set_selected_source_ids(notebook_id, ticked_ids)
 
 
 def render_sources_panel(user: dict, notebook_id: int) -> None:
-    """Show the upload area, the last results and the list of sources."""
-    _render_upload(user, notebook_id)
+    """Show the Add PDF menu, the last results and the list of sources with tick boxes."""
+    with st.popover("Add PDF", icon=":material/add:", key="add_pdf_menu"):
+        _render_upload(user, notebook_id)
     _render_results(notebook_id)
     sources = list_sources(user["id"], notebook_id)
     if not sources:
         st.caption("No sources yet. Upload your course PDFs above.")
-    for source in sources:
-        _render_source(user, notebook_id, source)
+        return
+    ticked_ids = [source["id"] for source in sources if _render_source(user, notebook_id, source)]
+    _save_selection(notebook_id, sources, ticked_ids)
+    if not ticked_ids:
+        st.caption("Nothing ticked, so answers use all ready sources.")
+    else:
+        st.caption("Answers only use the ticked sources.")

@@ -75,7 +75,7 @@ def _render_new_notebook_card(user: dict) -> None:
 
 def _render_quiz_prompt(stats: dict, latest_notebook_id: int) -> None:
     """A prompt to take a quiz, which becomes the average score after a few quizzes."""
-    with st.container(border=True, horizontal=True, vertical_alignment="center", key="quiz_prompt"):
+    with st.container(border=True, horizontal=True, vertical_alignment="center", wrap=False, key="quiz_prompt"):
         st.html('<div class="qp-icon" aria-hidden="true">✓</div>', width="content")
         with st.container(key="quiz_prompt_text"):
             if stats["quizzes"] >= QUIZZES_BEFORE_SCORE:

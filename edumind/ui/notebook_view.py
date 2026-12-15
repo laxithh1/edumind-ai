@@ -27,7 +27,7 @@ def render_notebook_view(user: dict, notebook_id: int) -> None:
             st.rerun()
         st.title(notebook["name"], width="content")
 
-    left, middle, right = st.columns([1, 2, 1.2])
+    left, middle, right = st.columns([1, 2.5, 1.2], gap="small")
     with left.container(border=True, height=PANEL_HEIGHT, key="panel_sources"):
         st.subheader("Sources", icon=":material/folder_open:")
         safe_render("Sources", sources_panel.render_sources_panel, user, notebook_id)
