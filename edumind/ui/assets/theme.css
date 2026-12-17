@@ -475,7 +475,6 @@ button:focus-visible, [role="tab"]:focus-visible, a:focus-visible {
   font-size: 2.75rem !important;
   line-height: 1.1;
   letter-spacing: -0.02em;
-  background: linear-gradient(#FFE34D, #FFE34D) no-repeat left 2.25em bottom 0.06em / 4.95em 0.28em;
 }
 .home-stats { display: flex; gap: 1.75rem; color: #A9A6D6; font-size: 0.875rem; }
 .home-stats strong {
@@ -522,13 +521,17 @@ button:focus-visible, [role="tab"]:focus-visible, a:focus-visible {
 [class*="st-key-nbmenu_"] button > div > div[aria-hidden="true"],
 .st-key-profile_menu button > div > div[aria-hidden="true"] { display: none; }
 [class*="st-key-nbmenu_"] button { border: 0; background: transparent; color: #A9A6D6; min-height: 2.75rem; }
-[class*="st-key-open_"] button {
+/* Notebook cards' Open buttons (not the citations' Open PDF buttons, keyed open_pdf_) */
+[class*="st-key-open_"]:not([class*="st-key-open_pdf_"]) button {
   border: 1px solid rgba(255, 255, 255, 0.16);
   background: transparent;
   border-radius: 0.65rem;
   padding: 0.5rem 1.1rem;
 }
-[class*="st-key-open_"] button:hover { border-color: #7B6CFF; background: rgba(123, 108, 255, 0.1); }
+[class*="st-key-open_"]:not([class*="st-key-open_pdf_"]) button:hover {
+  border-color: #7B6CFF;
+  background: rgba(123, 108, 255, 0.1);
+}
 
 /* New notebook: a dashed card with the only gradient on the page */
 .st-key-new_notebook_box {

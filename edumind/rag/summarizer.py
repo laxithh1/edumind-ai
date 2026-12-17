@@ -9,7 +9,7 @@ from edumind.db.notebooks import get_notebook
 from edumind.db.sources import list_sources
 from edumind.errors import EduMindError
 from edumind.models import Answer, Citation, LLMResponse
-from edumind.rag import summary_pdf
+from edumind.rag import study_pdf
 from edumind.rag.highlighter import claim_sentences, pick_highlight
 from edumind.rag.llm import ask_llm
 
@@ -150,7 +150,7 @@ def summarize(
         text = replies[-1].text
 
     # The AI often writes more than asked, so measure the real PDF and shorten it once if needed.
-    pages = summary_pdf.page_count(summary_pdf.build_summary_pdf(text, length, "Summary", ""))
+    pages = study_pdf.page_count(study_pdf.build_summary_pdf(text, length, "Summary", ""))
     if pages > max_pages:
         percent = round(100 * (pages - max_pages + 0.5) / pages)
         replies.append(call(SHORTEN_PROMPT.format(pages=pages, max_pages=max_pages, percent=percent, summary=text)))

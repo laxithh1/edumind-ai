@@ -1,4 +1,4 @@
-"""Turn a summary (simple Markdown) into a PDF the student can download and study from."""
+"""Turn a summary (simple Markdown) or a quiz into a PDF the student can download and study from."""
 
 import html
 import io
@@ -7,6 +7,7 @@ import re
 import fitz
 
 from edumind import config
+from edumind.models import QuizQuestion
 
 PAGE_MARGIN = 54  # points (3/4 inch) on every side
 FOOTER_Y = 24  # points from the bottom of the page to the page number line
@@ -27,7 +28,12 @@ p { margin: 0 0 6pt 0; }
 ul, ol { margin: 0 0 6pt 0; }
 li { margin: 0 0 3pt 0; }
 .cite { font-size: 8pt; color: #8a8ea3; }
+.question { margin: 12pt 0 4pt 0; font-weight: bold; }
+.option { margin: 0 0 3pt 18pt; }
+.answer { margin: 9pt 0 2pt 0; }
+.why { margin: 0 0 2pt 18pt; color: #4a4e63; }
 """
+OPTION_LETTERS = "ABCD"
 
 CITATION = re.compile(r"\s*\(([^()\n]+?\.pdf), p\. (\d+)\)")
 SHORT_CITATION = re.compile(r"\s*\(p\. (\d+)\)")
@@ -120,25 +126,58 @@ def build_summary_pdf(markdown: str, length: str, notebook_name: str, created_at
         meta += f"\nSource: {files[0]}"
     title, _, body = markdown.lstrip().partition("\n")
     title = SHORT_CITATION.sub("", CITATION.sub("", title[2:]))
-    page_html = (
-        f"<h1>{_inline(title)}</h1>"
-        f'<p class="meta">{html.escape(meta, quote=False).replace(chr(10), "<br/>")}</p>'
-        + markdown_to_html(body)
-    )
+    return _render_pdf([_heading_html(_inline(title), meta) + markdown_to_html(body)])
 
+
+def _heading_html(title_html: str, meta: str) -> str:
+    """The big title and the small grey line under it (a line break in meta starts a new line)."""
+    meta_html = html.escape(meta, quote=False).replace("\n", "<br/>")
+    return f'<h1>{title_html}</h1><p class="meta">{meta_html}</p>'
+
+
+def _render_pdf(sections: list[str]) -> bytes:
+    """Lay out HTML sections on A4 pages, each section starting on a new page, then number the pages."""
     buffer = io.BytesIO()
     writer = fitz.DocumentWriter(buffer)
-    story = fitz.Story(html=page_html, user_css=CSS)
     page_rect = fitz.paper_rect(config.SUMMARY_PDF_PAPER)
     content_rect = page_rect + (PAGE_MARGIN, PAGE_MARGIN, -PAGE_MARGIN, -PAGE_MARGIN)
-    more = True
-    while more:
-        device = writer.begin_page(page_rect)
-        more, _ = story.place(content_rect)
-        story.draw(device)
-        writer.end_page()
+    for section in sections:
+        story = fitz.Story(html=section, user_css=CSS)
+        more = True
+        while more:
+            device = writer.begin_page(page_rect)
+            more, _ = story.place(content_rect)
+            story.draw(device)
+            writer.end_page()
     writer.close()
     return _add_page_numbers(buffer.getvalue())
+
+
+def build_quiz_pdf(questions: list[QuizQuestion], notebook_name: str, created_at: str) -> bytes:
+    """A printable quiz: the questions with options A-D, then the answer key on its own page."""
+    count = len(questions)
+    meta = f"{count} questions · {notebook_name} · {created_at[:10]}\nThe answer key is on the last page."
+    question_html = []
+    key_html = []
+    for number, question in enumerate(questions, start=1):
+        question_html.append(f'<p class="question">{number}. {_inline(question.question)}</p>')
+        question_html += [
+            f'<p class="option">{letter}. {_inline(option)}</p>'
+            for letter, option in zip(OPTION_LETTERS, question.options)
+        ]
+        letter = OPTION_LETTERS[question.correct_index]
+        source = ""
+        if question.citation:
+            source = f' <span class="cite">({html.escape(question.citation.file_name)}, p.&#160;{question.citation.page_number})</span>'
+        key_html.append(
+            f'<p class="answer"><b>{number}. {letter}</b> — {_inline(question.options[question.correct_index])}</p>'
+            f'<p class="why">{_inline(question.explanation)}{source}</p>'
+        )
+    return _render_pdf([
+        _heading_html(f"Quiz: {html.escape(notebook_name)}", meta) + "".join(question_html),
+        _heading_html("Answer key", "Check your answers. Each one says why, and where it is in your files.")
+        + "".join(key_html),
+    ])
 
 
 def page_count(pdf_bytes: bytes) -> int:

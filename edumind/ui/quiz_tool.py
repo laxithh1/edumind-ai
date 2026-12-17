@@ -7,7 +7,8 @@ from edumind.db import study
 from edumind.db.connection import utc_now
 from edumind.db.sources import count_ready_sources
 from edumind.errors import EduMindError
-from edumind.rag import quiz_generator
+from edumind.db.notebooks import get_notebook
+from edumind.rag import quiz_generator, study_pdf
 from edumind.ui import session
 from edumind.ui.components import render_citations, render_clear_button
 
@@ -87,6 +88,28 @@ def _render_result(notebook_id: int, quiz: dict, result: dict) -> None:
         st.rerun()
 
 
+def _quiz_file_name(notebook_name: str, quiz: dict) -> str:
+    """A safe download name such as 'Databases_quiz_5_questions.pdf'."""
+    safe_name = "".join(c if c.isalnum() else "_" for c in notebook_name).strip("_") or "EduMind"
+    return f"{safe_name}_quiz_{len(quiz['questions'])}_questions.pdf"
+
+
+def _render_download(user: dict, notebook_id: int, quiz: dict) -> None:
+    """A Download PDF button for the quiz on screen. The PDF is only built when it is clicked."""
+    notebook_name = get_notebook(user["id"], notebook_id)["name"]
+    st.download_button(
+        "Download quiz as PDF",
+        data=lambda: study_pdf.build_quiz_pdf(quiz["questions"], notebook_name, quiz["created_at"]),
+        file_name=_quiz_file_name(notebook_name, quiz),
+        mime="application/pdf",
+        key=f"quiz_pdf_{quiz['id']}",
+        icon=":material/download:",
+        width="stretch",
+        on_click="ignore",
+        help="The questions, then the answer key on the last page. Good for practising on paper.",
+    )
+
+
 def _render_past_scores(user: dict, notebook_id: int) -> None:
     """A small table of every saved score in this notebook."""
     attempts = study.list_attempts(user["id"], notebook_id)
@@ -122,6 +145,7 @@ def render_quiz_tool(user: dict, notebook_id: int) -> None:
         _render_start(user, notebook_id)
     else:
         quiz = study.get_quiz(user["id"], quiz_id)
+        _render_download(user, notebook_id, quiz)
         result = session.get_ui_value(f"quiz_result_{notebook_id}")
         if result is None:
             _render_questions(user, notebook_id, quiz)

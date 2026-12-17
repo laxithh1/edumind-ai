@@ -6,7 +6,7 @@ from edumind.db import study
 from edumind.db.notebooks import get_notebook
 from edumind.db.sources import list_sources
 from edumind.errors import EduMindError
-from edumind.rag import summarizer, summary_pdf
+from edumind.rag import study_pdf, summarizer
 from edumind.ui import session
 from edumind.ui.components import citation_line, render_answer, render_clear_button
 
@@ -46,7 +46,7 @@ def _render_download(summary: dict, notebook_name: str) -> None:
     """A Download PDF button. The PDF is only built when the student clicks it."""
     st.download_button(
         "Download PDF",
-        data=lambda: summary_pdf.build_summary_pdf(
+        data=lambda: study_pdf.build_summary_pdf(
             summary["content"], summary["length"], notebook_name, summary["created_at"]
         ),
         file_name=_pdf_file_name(notebook_name, summary),

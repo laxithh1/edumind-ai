@@ -2,7 +2,8 @@
 
 import fitz
 
-from edumind.rag.summary_pdf import build_summary_pdf, markdown_to_html, page_count
+from edumind.models import Citation, QuizQuestion
+from edumind.rag.study_pdf import build_quiz_pdf, build_summary_pdf, markdown_to_html, page_count
 
 CREATED = "2026-12-17T10:00:00"
 
@@ -124,3 +125,53 @@ def test_detailed_summary_is_three_to_five_pages() -> None:
     assert 1300 <= len(markdown.split()) <= 2000
     pdf = build_summary_pdf(markdown, "detailed", "Graphs", CREATED)
     assert 3 <= page_count(pdf) <= 5
+
+
+def _quiz(count: int) -> list[QuizQuestion]:
+    """count questions; the right answer moves through A, B, C, D."""
+    return [
+        QuizQuestion(
+            f"Question {n}: which one is right?",
+            [f"Option {letter}{n}" for letter in "ABCD"],
+            (n - 1) % 4,
+            f"Your slides explain answer {n}.",
+            Citation(1, "slides.pdf", n + 2, "passage"),
+        )
+        for n in range(1, count + 1)
+    ]
+
+
+def _page_texts(pdf_bytes: bytes) -> list[str]:
+    """The text of each page."""
+    with fitz.open(stream=pdf_bytes, filetype="pdf") as doc:
+        return [page.get_text() for page in doc]
+
+
+def test_quiz_pdf_questions_then_answer_key() -> None:
+    """Questions with A-D options first; the answer key starts on its own, last page."""
+    pages = _page_texts(build_quiz_pdf(_quiz(5), "Databases", CREATED))
+    assert len(pages) == 2
+    assert pages[0].startswith("Quiz: Databases")
+    assert "5 questions · Databases · 2026-12-17" in pages[0]
+    assert "1. Question 1: which one is right?" in pages[0]
+    assert "D. Option D4" in pages[0]
+    assert "Answer key" not in pages[0]
+    assert pages[1].startswith("Answer key")
+
+
+def test_quiz_answer_key_letters_and_sources() -> None:
+    """Each answer gives the right letter, the option, why, and the file and page."""
+    key = _page_texts(build_quiz_pdf(_quiz(5), "Databases", CREATED))[-1].replace("\xa0", " ")
+    for n, letter in zip(range(1, 6), "ABCDA"):
+        assert f"{n}. {letter} — Option {letter}{n}" in key
+        assert f"Your slides explain answer {n}." in key
+    assert "(slides.pdf, p. 3)" in key
+
+
+def test_long_quiz_keeps_the_key_last() -> None:
+    """A 15-question quiz runs over pages, and the answer key still comes after every question."""
+    pages = _page_texts(build_quiz_pdf(_quiz(15), "Databases", CREATED))
+    key_page = next(i for i, text in enumerate(pages) if text.startswith("Answer key"))
+    assert key_page >= 2
+    assert all("15. Question 15" not in text for text in pages[key_page:])
+    assert "15. C — Option C15" in "".join(pages[key_page:])

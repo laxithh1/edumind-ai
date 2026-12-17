@@ -15,7 +15,8 @@ from edumind.rag.summarizer import ready_source_ids
 SYSTEM_PROMPT = """Create {num} multiple-choice questions that test understanding of the numbered passages.
 Use ONLY these passages. Each question has exactly 4 different options and exactly one correct
 answer. Mix easy and harder questions and cover different passages. Write in the same language
-as the passages. "quote" is the exact words of the source passage that prove the answer, copied word for
+as the passages. The explanation talks to the student about "your slides" or "your files" and never
+mentions passages or their numbers. "quote" is the exact words of the source passage that prove the answer, copied word for
 word (the shortest part that does, never the slide title or page footer). Reply with JSON only, no other
 text, in this format:
 {{"questions": [{{"question": "...", "options": ["...", "...", "...", "..."], "correct_index": 0,

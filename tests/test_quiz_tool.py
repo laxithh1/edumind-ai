@@ -146,3 +146,29 @@ def test_cancel_keeps_quizzes(indexed: tuple[int, int]) -> None:
     assert not at.exception
     assert at.metric[0].value == "3/5"
     assert at.dataframe[0].value["Score"].tolist() == ["3/5"]
+
+
+def _downloads(at: AppTest) -> list:
+    """The quiz's Download PDF buttons on screen."""
+    return [b for b in at.download_button if b.label == "Download quiz as PDF"]
+
+
+def test_quiz_download_shows_with_a_quiz(indexed: tuple[int, int]) -> None:
+    """No quiz download before a quiz exists; one while answering and one on the results screen."""
+    at = _open_notebook()
+    assert not _downloads(at)
+    _button(at, "Generate quiz").click().run()
+    assert len(_downloads(at)) == 1
+    for radio in _question_radios(at):
+        radio.set_value(0)
+    at.run()
+    _button(at, "Submit answers").click().run()
+    assert not at.exception
+    assert len(_downloads(at)) == 1
+
+
+def test_quiz_file_name() -> None:
+    """The file name uses the notebook name (safe characters only) and the number of questions."""
+    from edumind.ui.quiz_tool import _quiz_file_name
+
+    assert _quiz_file_name("Databases", {"questions": [1, 2, 3, 4, 5]}) == "Databases_quiz_5_questions.pdf"
