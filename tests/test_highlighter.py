@@ -1,5 +1,6 @@
 """Tests for highlighting only the part of a cited page that backs up the answer."""
 
+import re
 from pathlib import Path
 
 import fitz
@@ -159,10 +160,16 @@ def test_quiz_quote_sets_the_highlight(tmp_data: Path, fixtures_dir: Path) -> No
     user_id = create_user("Sara", "sara@example.com", "hash")
     notebook_id = create_notebook(user_id, "Databases")
     indexer.index_source(user_id, notebook_id, "sample.pdf", (fixtures_dir / "sample.pdf").read_bytes())
-    question = {"question": "What identifies a row?", "options": ["A primary key", "A view", "A join", "An index"],
-                "correct_index": 0, "explanation": "The primary key does.", "source": 5}
-    items = [dict(question, quote="A primary key uniquely identifies each row")] + [dict(question) for _ in range(4)]
-    questions = generate_quiz(user_id, notebook_id, 5, llm=FakeLLM(json.dumps({"questions": items})))
+    def fake_llm(system: str, messages: list[dict], **kwargs: object):
+        """Like the AI: cite the passage (in whatever order they came) that holds the primary key page."""
+        sent = messages[0]["content"]
+        source = int(re.search(r"\[(\d+)\] \(sample\.pdf, p\. 5\)", sent).group(1))
+        question = {"question": "What identifies a row?", "options": ["A primary key", "A view", "A join", "An index"],
+                    "correct_index": 0, "explanation": "The primary key does.", "source": source}
+        items = [dict(question, quote="A primary key uniquely identifies each row")] + [dict(question) for _ in range(4)]
+        return FakeLLM(json.dumps({"questions": items}))(system, messages, **kwargs)
+
+    questions = generate_quiz(user_id, notebook_id, 5, llm=fake_llm)
     assert len(questions) == 5
     assert questions[0].citation.highlight == "A primary key uniquely identifies each row"
 

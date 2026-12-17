@@ -6,8 +6,8 @@ from edumind import config
 from edumind.db import study
 from edumind.db.connection import utc_now
 from edumind.db.sources import count_ready_sources
-from edumind.errors import EduMindError
 from edumind.db.notebooks import get_notebook
+from edumind.errors import EduMindError
 from edumind.rag import quiz_generator, study_pdf
 from edumind.ui import session
 from edumind.ui.components import render_citations, render_clear_button
@@ -24,8 +24,34 @@ def _generate(user: dict, notebook_id: int, num_questions: int) -> None:
     when = utc_now()[:16].replace("T", " ")
     title = f"Quiz · {when} · {len(questions)} questions"
     quiz_id = study.save_quiz(user["id"], notebook_id, title, questions)
-    session.set_ui_value(f"active_quiz_{notebook_id}", quiz_id)
+    _open_quiz(notebook_id, quiz_id)
     st.rerun()
+
+
+def _open_quiz(notebook_id: int, quiz_id: int, result: dict | None = None) -> None:
+    """Make a quiz the one on screen: to take it (result None) or to review a finished try."""
+    session.set_ui_value(f"active_quiz_{notebook_id}", quiz_id)
+    if result is None:
+        session.clear_ui_value(f"quiz_result_{notebook_id}")
+        # A new try gets fresh answer boxes, even for a quiz taken before.
+        session.set_ui_value(f"quiz_try_{quiz_id}", session.get_ui_value(f"quiz_try_{quiz_id}", 0) + 1)
+    else:
+        session.set_ui_value(f"quiz_result_{notebook_id}", result)
+
+
+def _close_quiz(notebook_id: int) -> None:
+    """Go back to the list of quizzes."""
+    session.clear_ui_value(f"active_quiz_{notebook_id}")
+    session.clear_ui_value(f"quiz_result_{notebook_id}")
+
+
+def _review_result(user: dict, quiz: dict) -> dict | None:
+    """The result screen of the student's last try at this quiz, or None if they never took it."""
+    attempt = study.latest_attempt(user["id"], quiz["id"])
+    if attempt is None:
+        return None
+    score, total, correct = quiz_generator.grade_quiz(quiz["questions"], attempt["answers"])
+    return {"score": score, "total": total, "correct": correct, "answers": attempt["answers"]}
 
 
 def _render_start(user: dict, notebook_id: int) -> None:
@@ -53,38 +79,45 @@ def _render_start(user: dict, notebook_id: int) -> None:
 def _render_questions(user: dict, notebook_id: int, quiz: dict) -> None:
     """Show the questions and grade the answers on submit."""
     answers = []
+    attempt = session.get_ui_value(f"quiz_try_{quiz['id']}", 0)
     for i, question in enumerate(quiz["questions"], start=1):
         choice = st.radio(
             f"{i}. {question.question}",
             range(len(question.options)),
             index=None,
             format_func=lambda option, options=question.options: options[option],
-            key=f"quiz_{quiz['id']}_q{i}",
+            key=f"quiz_{quiz['id']}_try{attempt}_q{i}",
         )
         answers.append(choice)
     if st.button("Submit answers", key=f"quiz_submit_{quiz['id']}", type="primary", width="stretch"):
         score, total, correct = quiz_generator.grade_quiz(quiz["questions"], answers)
         study.save_attempt(user["id"], quiz["id"], answers, score, total)
-        result = {"score": score, "total": total, "correct": correct}
+        result = {"score": score, "total": total, "correct": correct, "answers": answers}
         session.set_ui_value(f"quiz_result_{notebook_id}", result)
         st.rerun()
 
 
 def _render_result(notebook_id: int, quiz: dict, result: dict) -> None:
-    """Show the score, then what was right and why, and a button for a new quiz."""
+    """Show the score, then what was right and why (and what the student picked when wrong)."""
     st.metric("Score", f"{result['score']}/{result['total']}", border=True)
-    for i, (question, correct) in enumerate(zip(quiz["questions"], result["correct"]), start=1):
+    picked = result.get("answers") or [None] * len(quiz["questions"])
+    for i, (question, correct, answer) in enumerate(zip(quiz["questions"], result["correct"], picked), start=1):
         st.markdown(f"**{i}. {question.question}**")
         if correct:
             st.markdown(":green[:material/check_circle: Correct]")
         else:
             st.markdown(f":red[:material/cancel: Wrong — correct answer:] {question.options[question.correct_index]}")
+            yours = question.options[answer] if answer is not None else "no answer"
+            st.caption(f"Your answer: {yours}")
         st.caption(question.explanation)
         if question.citation:
             render_citations([question.citation], key=f"quiz_{quiz['id']}_q{i}")
-    if st.button("New quiz", key=f"quiz_new_{notebook_id}", icon=":material/refresh:", width="stretch"):
-        session.clear_ui_value(f"active_quiz_{notebook_id}")
-        session.clear_ui_value(f"quiz_result_{notebook_id}")
+    retake_col, new_col = st.columns(2)
+    if retake_col.button("Retake this quiz", key=f"quiz_retake_{notebook_id}", icon=":material/replay:", width="stretch"):
+        _open_quiz(notebook_id, quiz["id"])
+        st.rerun()
+    if new_col.button("New quiz", key=f"quiz_new_{notebook_id}", icon=":material/refresh:", width="stretch"):
+        _close_quiz(notebook_id)
         st.rerun()
 
 
@@ -110,21 +143,39 @@ def _render_download(user: dict, notebook_id: int, quiz: dict) -> None:
     )
 
 
-def _render_past_scores(user: dict, notebook_id: int) -> None:
-    """A small table of every saved score in this notebook."""
-    attempts = study.list_attempts(user["id"], notebook_id)
-    if not attempts:
+def _score_line(item: dict) -> str:
+    """'Last 3/5 · best 4/5 · 2 tries', or 'Not taken yet'."""
+    total = item["question_count"]
+    if not item["tries"]:
+        return "Not taken yet"
+    tries = "1 try" if item["tries"] == 1 else f"{item['tries']} tries"
+    return f"Last {item['last_score']}/{total} · best {item['best_score']}/{total} · {tries}"
+
+
+def _render_saved_quizzes(user: dict, notebook_id: int) -> None:
+    """Every quiz of this notebook, newest first, to take again or to review the last try."""
+    saved = study.list_quizzes(user["id"], notebook_id)
+    if not saved:
         return
-    st.markdown("**Past scores**")
-    rows = [
-        {
-            "Quiz": attempt["quiz_title"],
-            "Score": f"{attempt['score']}/{attempt['total']}",
-            "Date": attempt["created_at"][:10],
-        }
-        for attempt in attempts
-    ]
-    st.dataframe(rows, hide_index=True, alt="Past quiz scores")
+    st.markdown("**Your quizzes**")
+    for item in saved:
+        with st.container(border=True, key=f"saved_quiz_{item['id']}"):
+            when = item["created_at"][:16].replace("T", " ")
+            st.markdown(f"**{when}** · {item['question_count']} questions")
+            st.caption(_score_line(item))
+            take_col, review_col = st.columns(2)
+            label = "Retake" if item["tries"] else "Take quiz"
+            if take_col.button(label, key=f"quiz_take_{item['id']}", icon=":material/replay:", width="stretch"):
+                _open_quiz(notebook_id, item["id"])
+                st.rerun()
+            if review_col.button(
+                "Review", key=f"quiz_review_{item['id']}", icon=":material/fact_check:",
+                width="stretch", disabled=not item["tries"],
+                help="See your last answers: what was right, what was wrong and why.",
+            ):
+                quiz = study.get_quiz(user["id"], item["id"])
+                _open_quiz(notebook_id, item["id"], _review_result(user, quiz))
+                st.rerun()
 
 
 def _clear_quizzes(user: dict, notebook_id: int) -> None:
@@ -143,7 +194,11 @@ def render_quiz_tool(user: dict, notebook_id: int) -> None:
     quiz_id = session.get_ui_value(f"active_quiz_{notebook_id}")
     if quiz_id is None:
         _render_start(user, notebook_id)
+        _render_saved_quizzes(user, notebook_id)
     else:
+        if st.button("Back to quizzes", key=f"quiz_back_{notebook_id}", type="tertiary", icon=":material/arrow_back:"):
+            _close_quiz(notebook_id)
+            st.rerun()
         quiz = study.get_quiz(user["id"], quiz_id)
         _render_download(user, notebook_id, quiz)
         result = session.get_ui_value(f"quiz_result_{notebook_id}")
@@ -151,7 +206,6 @@ def render_quiz_tool(user: dict, notebook_id: int) -> None:
             _render_questions(user, notebook_id, quiz)
         else:
             _render_result(notebook_id, quiz, result)
-    _render_past_scores(user, notebook_id)
     if study.count_quizzes(user["id"], notebook_id) > 0:
         render_clear_button(
             "Clear quizzes",

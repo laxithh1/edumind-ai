@@ -111,9 +111,10 @@ SUMMARY_DIRECT_LIMIT_CHARS = 120_000
 QUIZ_SIZES = (5, 10, 15)
 QUIZ_MAX_CHUNKS = 30
 QUIZ_TOKENS_PER_QUESTION = 250
+QUIZ_AVOID_RECENT = 40  # the notebook's latest questions the AI is asked not to repeat
 # Quizzes keep the model's thinking on (the right answer must really be right). Thinking uses
-# output tokens too: with only the per-question room, 5-question quizzes were often cut off.
-QUIZ_THINKING_TOKENS = 4000
+# output tokens too: EduMind Pro thinks for up to about 8000 tokens on a 10-question quiz.
+QUIZ_THINKING_TOKENS = 12000
 # Summaries come as a PDF. Short = quick review before an exam, detailed = learning the topic.
 SUMMARY_WORDS = {"short": (250, 450), "detailed": (1300, 2000)}  # what the AI is asked to write
 SUMMARY_PAGES = {"short": (1, 2), "detailed": (3, 5)}  # PDF pages; a longer PDF is shortened once

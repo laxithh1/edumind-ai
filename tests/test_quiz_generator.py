@@ -1,6 +1,7 @@
 """Tests for T-28: the quiz generator and grading."""
 
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -51,11 +52,14 @@ def test_valid_quiz(owner: tuple[int, int]) -> None:
 
 
 def test_quiz_leaves_room_for_thinking(owner: tuple[int, int]) -> None:
-    """A 5-question quiz keeps thinking on and asks for 5 x 250 + 4000 = 5250 tokens."""
+    """A 5-question quiz keeps thinking on and asks for 5 x 250 + 12000 = 13250 tokens.
+
+    Pro thinks for up to about 8000 tokens on a 10-question quiz, so 4000 was too little (empty replies).
+    """
     fake = FakeLLM(_quiz_json(5))
     generate_quiz(*owner, 5, llm=fake)
     assert fake.calls[0]["think"] is True
-    assert fake.calls[0]["max_tokens"] == 5250
+    assert fake.calls[0]["max_tokens"] == 13250
 
 
 def test_json_fences_are_removed(owner: tuple[int, int]) -> None:
@@ -112,3 +116,45 @@ def test_live_quiz(owner: tuple[int, int]) -> None:
         assert 0 <= question.correct_index <= 3
         assert question.explanation.strip()
         assert question.citation is not None
+
+
+def test_first_quiz_has_no_avoid_list(owner: tuple[int, int]) -> None:
+    """A notebook's first quiz doesn't mention earlier questions."""
+    fake = FakeLLM(_quiz_json(5))
+    generate_quiz(*owner, 5, llm=fake)
+    assert "already had these questions" not in fake.calls[0]["messages"][0]["content"]
+
+
+def test_later_quizzes_are_told_the_earlier_questions(owner: tuple[int, int]) -> None:
+    """After a saved quiz, the next request lists its questions and allows only a few repeats."""
+    from edumind.db.study import save_quiz
+
+    save_quiz(*owner, "Quiz 1", generate_quiz(*owner, 5, llm=FakeLLM(_quiz_json(5))))
+    fake = FakeLLM(_quiz_json(10))
+    generate_quiz(*owner, 10, llm=fake)
+    sent = fake.calls[0]["messages"][0]["content"]
+    assert "The student already had these questions in earlier quizzes." in sent
+    assert "At most 2 of your questions may cover a fact listed here." in " ".join(sent.split())
+    first_question = json.loads(_quiz_json(5))["questions"][0]["question"]
+    assert f"- {first_question}" in sent
+
+
+def test_passages_come_in_a_different_order_each_quiz(owner: tuple[int, int]) -> None:
+    """Different random seeds give the passages in different orders; the same seed, the same order."""
+    import random
+
+    def order(seed: int) -> list[str]:
+        fake = FakeLLM(_quiz_json(5))
+        generate_quiz(*owner, 5, llm=fake, rng=random.Random(seed))
+        return re.findall(r"\(sample\.pdf, p\. (\d+)\)", fake.calls[0]["messages"][0]["content"])
+
+    assert order(1) == order(1)
+    assert order(1) != order(2)
+    assert sorted(order(1), key=int) == sorted(order(2), key=int)  # same passages, different order
+
+
+def test_prompt_asks_for_varied_questions(owner: tuple[int, int]) -> None:
+    """The rules ask for different kinds of question."""
+    fake = FakeLLM(_quiz_json(5))
+    generate_quiz(*owner, 5, llm=fake)
+    assert "Vary the kind of question" in fake.calls[0]["system"]

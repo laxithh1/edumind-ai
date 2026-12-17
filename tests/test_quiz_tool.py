@@ -90,12 +90,18 @@ def test_submit_shows_score(indexed: tuple[int, int]) -> None:
     assert any("Wrong — correct answer:" in text for text in texts)
 
 
+def _saved_lines(at: AppTest) -> list[str]:
+    """The score lines of the 'Your quizzes' list."""
+    return [c.value for c in at.caption if c.value.startswith(("Last ", "Not taken"))]
+
+
 def test_past_scores(indexed: tuple[int, int]) -> None:
-    """After submitting, 'Past scores' has a row with 3 out of 5."""
+    """After submitting and going back, 'Your quizzes' lists the quiz with its 3 out of 5."""
     at = _open_notebook()
     _answer_and_submit(at)
-    assert any("Past scores" in md.value for md in at.markdown)
-    assert at.dataframe[0].value["Score"].tolist() == ["3/5"]
+    _button(at, "New quiz").click().run()
+    assert any("Your quizzes" in md.value for md in at.markdown)
+    assert _saved_lines(at) == ["Last 3/5 · best 3/5 · 1 try"]
 
 
 def test_new_quiz(indexed: tuple[int, int]) -> None:
@@ -123,7 +129,7 @@ def test_clear_quizzes_after_result(indexed: tuple[int, int]) -> None:
     assert not at.exception
     labels = [b.label for b in at.button]
     assert "Generate quiz" in labels and "Clear quizzes" not in labels
-    assert not any("Past scores" in md.value for md in at.markdown)
+    assert not any("Your quizzes" in md.value for md in at.markdown)
 
 
 def test_clear_quizzes_while_answering(indexed: tuple[int, int]) -> None:
@@ -145,7 +151,8 @@ def test_cancel_keeps_quizzes(indexed: tuple[int, int]) -> None:
     _button(at, "Cancel").click().run()
     assert not at.exception
     assert at.metric[0].value == "3/5"
-    assert at.dataframe[0].value["Score"].tolist() == ["3/5"]
+    _button(at, "New quiz").click().run()
+    assert _saved_lines(at) == ["Last 3/5 · best 3/5 · 1 try"]
 
 
 def _downloads(at: AppTest) -> list:
@@ -172,3 +179,64 @@ def test_quiz_file_name() -> None:
     from edumind.ui.quiz_tool import _quiz_file_name
 
     assert _quiz_file_name("Databases", {"questions": [1, 2, 3, 4, 5]}) == "Databases_quiz_5_questions.pdf"
+
+
+def test_unfinished_quiz_is_listed_and_can_be_taken(indexed: tuple[int, int]) -> None:
+    """Leaving a quiz before submitting keeps it as 'Not taken yet', with 'Take quiz' and no review."""
+    at = _open_notebook()
+    _button(at, "Generate quiz").click().run()
+    _button(at, "Back to quizzes").click().run()
+    assert _saved_lines(at) == ["Not taken yet"]
+    assert next(b for b in at.button if b.label == "Review").disabled
+    _button(at, "Take quiz").click().run()
+    assert len(_question_radios(at)) == 5
+
+
+def test_retake_starts_with_empty_answers_and_adds_a_try(indexed: tuple[int, int]) -> None:
+    """'Retake' shows the same questions with nothing picked; a better try updates last and best."""
+    at = _open_notebook()
+    _answer_and_submit(at)  # 3/5
+    _button(at, "New quiz").click().run()
+    _button(at, "Retake").click().run()
+    radios = _question_radios(at)
+    assert [r.label for r in radios] == [f"{i}. Question {i}?" for i in range(1, 6)]
+    assert all(r.value is None for r in radios)
+    for radio in radios:
+        radio.set_value(0)
+    at.run()
+    _button(at, "Submit answers").click().run()
+    assert at.metric[0].value == "5/5"
+    _button(at, "New quiz").click().run()
+    assert _saved_lines(at) == ["Last 5/5 · best 5/5 · 2 tries"]
+
+
+def test_review_shows_the_last_try_with_your_wrong_answers(indexed: tuple[int, int]) -> None:
+    """'Review' reopens the last try: the score, which were right, and what was picked when wrong."""
+    at = _open_notebook()
+    _answer_and_submit(at)  # questions 4 and 5 answered "Wrong A"
+    _button(at, "New quiz").click().run()
+    _button(at, "Review").click().run()
+    assert not at.exception
+    assert at.metric[0].value == "3/5"
+    texts = [md.value for md in at.markdown]
+    assert sum("Correct" in t for t in texts) == 3
+    assert [c.value for c in at.caption if c.value.startswith("Your answer")] == ["Your answer: Wrong A"] * 2
+
+
+def test_retake_from_the_result_screen(indexed: tuple[int, int]) -> None:
+    """'Retake this quiz' on the result screen starts the same quiz again."""
+    at = _open_notebook()
+    _answer_and_submit(at)
+    _button(at, "Retake this quiz").click().run()
+    assert len(_question_radios(at)) == 5
+    assert all(r.value is None for r in _question_radios(at))
+
+
+def test_each_quiz_is_listed_newest_first(indexed: tuple[int, int]) -> None:
+    """Two quizzes give two entries in 'Your quizzes'."""
+    at = _open_notebook()
+    _answer_and_submit(at)
+    _button(at, "New quiz").click().run()
+    _button(at, "Generate quiz").click().run()
+    _button(at, "Back to quizzes").click().run()
+    assert _saved_lines(at) == ["Not taken yet", "Last 3/5 · best 3/5 · 1 try"]

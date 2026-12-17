@@ -12,8 +12,11 @@ from edumind.db.study import (
     clear_summaries,
     count_quizzes,
     get_quiz,
+    latest_attempt,
     list_attempts,
+    list_quizzes,
     list_summaries,
+    recent_quiz_questions,
     save_attempt,
     save_quiz,
     save_summary,
@@ -117,3 +120,54 @@ def test_other_user_blocked_from_clearing(owner: tuple[int, int], function: Call
         function(other, owner[1])
     assert get_quiz(owner[0], quiz_id)["id"] == quiz_id
     assert len(list_summaries(*owner)) == 1
+
+
+def test_list_quizzes_with_tries(owner: tuple[int, int]) -> None:
+    """Quizzes come newest first, with their size, number of tries, last and best score."""
+    user_id, notebook_id = owner
+    first = save_quiz(user_id, notebook_id, "First", _questions())
+    second = save_quiz(user_id, notebook_id, "Second", _questions())
+    save_attempt(user_id, first, [1, 0], 0, 2)
+    save_attempt(user_id, first, [0, 3], 2, 2)
+    save_attempt(user_id, first, [0, 0], 1, 2)
+    listed = list_quizzes(user_id, notebook_id)
+    assert [item["id"] for item in listed] == [second, first]
+    assert listed[0] | {"created_at": None} == {
+        "id": second, "title": "Second", "created_at": None, "question_count": 2,
+        "tries": 0, "last_score": None, "best_score": None,
+    }
+    assert (listed[1]["tries"], listed[1]["last_score"], listed[1]["best_score"]) == (3, 1, 2)
+
+
+def test_latest_attempt(owner: tuple[int, int]) -> None:
+    """The last try's answers and score come back; a quiz never taken gives None."""
+    user_id, notebook_id = owner
+    quiz_id = save_quiz(user_id, notebook_id, "Quiz", _questions())
+    assert latest_attempt(user_id, quiz_id) is None
+    save_attempt(user_id, quiz_id, [1, 0], 0, 2)
+    save_attempt(user_id, quiz_id, [0, None], 1, 2)
+    last = latest_attempt(user_id, quiz_id)
+    assert (last["answers"], last["score"], last["total"]) == ([0, None], 1, 2)
+
+
+def test_recent_quiz_questions(owner: tuple[int, int]) -> None:
+    """The latest quizzes' questions, newest quiz first, cut to the limit."""
+    user_id, notebook_id = owner
+    save_quiz(user_id, notebook_id, "Old", _questions())
+    save_quiz(user_id, notebook_id, "New", [QuizQuestion("Q3?", ["a", "b", "c", "d"], 0, "Because.")])
+    assert recent_quiz_questions(user_id, notebook_id, 10) == ["Q3?", "Q1?", "Q2?"]
+    assert recent_quiz_questions(user_id, notebook_id, 2) == ["Q3?", "Q1?"]
+
+
+def test_other_student_cant_see_quizzes_or_tries(owner: tuple[int, int]) -> None:
+    """Another student can't list the quizzes, read a try, or see the questions of this notebook."""
+    user_id, notebook_id = owner
+    quiz_id = save_quiz(user_id, notebook_id, "Quiz", _questions())
+    save_attempt(user_id, quiz_id, [0, 3], 2, 2)
+    other = create_user("Ali", "ali@example.com", "hash")
+    with pytest.raises(EduMindError, match="Notebook not found."):
+        list_quizzes(other, notebook_id)
+    with pytest.raises(EduMindError, match="Quiz not found."):
+        latest_attempt(other, quiz_id)
+    with pytest.raises(EduMindError, match="Notebook not found."):
+        recent_quiz_questions(other, notebook_id, 10)
