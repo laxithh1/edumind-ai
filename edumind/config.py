@@ -54,6 +54,10 @@ CHUNK_OVERLAP = 150  # characters
 TOP_K = 5
 MIN_SCORE = 0.30
 
+# Typos: unknown words in a question are matched to the closest word of the course files.
+SPELL_MIN_WORD = 3  # shorter words are left alone
+SPELL_CUTOFF = 0.8  # how similar (0-1) a course word must be to replace the typed word
+
 # Highlighting in the PDF viewer: only the passage lines that best match what the AI wrote.
 HIGHLIGHT_MAX_LINES = 3  # at most this many lines (or joined sentences) per citation
 HIGHLIGHT_MARGIN = 0.08  # other lines are kept only if they score within this of the best line

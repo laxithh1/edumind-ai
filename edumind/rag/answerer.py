@@ -5,10 +5,12 @@ from typing import Callable
 
 from edumind import config
 from edumind.db.chunks import get_chunks_for_sources
+from edumind.errors import log_info
 from edumind.models import Answer, Citation, LLMResponse, RetrievedChunk
 from edumind.rag.highlighter import claim_sentences, pick_highlight, quoted_highlight, repeated_lines
 from edumind.rag.llm import ask_llm
 from edumind.rag.retriever import retrieve
+from edumind.rag.spelling import correct_question, course_vocabulary
 from edumind.rag.summarizer import ready_source_ids
 
 NOT_FOUND_TEXT = "I couldn't find this in your sources. Try rephrasing, or upload a file that covers it."
@@ -170,17 +172,29 @@ def _memory_messages(history: list[dict] | None, question: str) -> list[dict]:
 
 
 def _retrieve_with_memory(
-    user_id: int, notebook_id: int, question: str, source_ids: list[int] | None, history: list[dict] | None
+    user_id: int,
+    notebook_id: int,
+    question: str,
+    source_ids: list[int] | None,
+    history: list[dict] | None,
+    vocabulary: dict[str, str] | None = None,
+    first: list[RetrievedChunk] | None = None,
 ) -> list[RetrievedChunk]:
-    """Search for the question, and also for the previous question plus this one, so a short
-    follow-up like "and its disadvantages?" still finds the right pages. Best matches first."""
-    chunks = retrieve(user_id, notebook_id, question, source_ids=source_ids)
+    """Search for the question, for its spelling-fixed version, and for the previous question plus this one,
+    so typos and short follow-ups like "and its disadvantages?" still find the right pages. Best first.
+
+    first is the search for the question itself, when it was already done."""
+    chunks = first if first is not None else retrieve(user_id, notebook_id, question, source_ids=source_ids)
+    chunks = list(chunks)
+    fixed = correct_question(question, vocabulary or {})
+    if fixed != question:
+        log_info("answerer", f"spelling fixed for search: {fixed!r}")
+        chunks += retrieve(user_id, notebook_id, fixed, source_ids=source_ids)
     earlier = [item["content"] for item in (history or []) if item["role"] == "user"]
-    if not earlier:
-        return chunks
-    combined = retrieve(user_id, notebook_id, f"{earlier[-1]} {question}", source_ids=source_ids)
+    if earlier:
+        chunks += retrieve(user_id, notebook_id, f"{earlier[-1]} {fixed}", source_ids=source_ids)
     best: dict[int, RetrievedChunk] = {}
-    for chunk in chunks + combined:
+    for chunk in chunks:
         if chunk.chunk_id not in best or chunk.score > best[chunk.chunk_id].score:
             best[chunk.chunk_id] = chunk
     return sorted(best.values(), key=lambda chunk: chunk.score, reverse=True)[: config.TOP_K]
@@ -199,14 +213,16 @@ def answer_question(
 
     history is the chat so far (dicts with role and content, oldest first), so follow-ups make sense.
     """
-    chunks = _retrieve_with_memory(user_id, notebook_id, question, source_ids, history)
-    if not chunks:
-        return Answer(NOT_FOUND_TEXT, [], False)
+    first = retrieve(user_id, notebook_id, question, source_ids=source_ids)
+    if not first:
+        return Answer(NOT_FOUND_TEXT, [], False)  # nothing indexed in this notebook yet
+    ready_ids = ready_source_ids(user_id, notebook_id, source_ids, "answerer")
+    all_chunks = get_chunks_for_sources(ready_ids)
+    vocabulary = course_vocabulary(all_chunks)
+    chunks = _retrieve_with_memory(user_id, notebook_id, question, source_ids, history, vocabulary, first)
 
     # Weak matches only add noise and wrong citations, so they are left out of the passages.
     passages = [chunk for chunk in chunks if chunk.score >= config.MIN_SCORE]
-    ready_ids = ready_source_ids(user_id, notebook_id, source_ids, "answerer")
-    all_chunks = get_chunks_for_sources(ready_ids)
     outline = _course_outline(all_chunks)
 
     system = SYSTEM_PROMPT.format(
