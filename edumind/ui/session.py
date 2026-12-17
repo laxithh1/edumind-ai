@@ -78,23 +78,23 @@ def clear_ui_value(key: str) -> None:
     st.session_state.pop(PREFIX + "ui_" + key, None)
 
 
-CHAT_MODEL_KEY = PREFIX + "chat_model"
+AI_MODEL_KEY = PREFIX + "ai_model"
 
 
-def get_chat_model() -> str:
-    """The model name the student picked for the chat, such as "EduMind Pro"."""
-    name = st.session_state.get(CHAT_MODEL_KEY)
-    return name if name in config.CHAT_MODELS else config.DEFAULT_CHAT_MODEL
+def get_ai_model() -> str:
+    """The model name the student picked, such as "EduMind Pro". Used by chat, summaries and quizzes."""
+    name = st.session_state.get(AI_MODEL_KEY)
+    return name if name in config.AI_MODELS else config.DEFAULT_AI_MODEL
 
 
-def set_chat_model(name: str) -> None:
-    """Remember the student's chat model. Unknown names fall back to the default."""
-    st.session_state[CHAT_MODEL_KEY] = name if name in config.CHAT_MODELS else config.DEFAULT_CHAT_MODEL
+def set_ai_model(name: str) -> None:
+    """Remember the student's model. Unknown names fall back to the default."""
+    st.session_state[AI_MODEL_KEY] = name if name in config.AI_MODELS else config.DEFAULT_AI_MODEL
 
 
-def chat_model_id() -> str:
+def ai_model_id() -> str:
     """The DeepSeek model behind the picked name, such as "deepseek-v4-pro"."""
-    return config.CHAT_MODELS[get_chat_model()]
+    return config.AI_MODELS[get_ai_model()]
 
 
 PAGE_KEY = PREFIX + "page"

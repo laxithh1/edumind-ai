@@ -4,6 +4,7 @@ from typing import Callable
 
 import streamlit as st
 
+from edumind import config
 from edumind.models import Citation
 from edumind.ui import pdf_dialog, session
 
@@ -62,3 +63,17 @@ def render_clear_button(label: str, warning: str, key: str, on_clear: Callable[[
     if cancel_col.button("Cancel", key=f"clear_cancel_{key}", width="stretch"):
         session.clear_ui_value(confirm_key)
         st.rerun()
+
+
+def render_model_picker(notebook_id: int) -> None:
+    """EduMind Flash (fast) or EduMind Pro (stronger), used by the chat, summaries and quizzes."""
+    picked = st.segmented_control(
+        "AI model",
+        list(config.AI_MODELS),
+        default=session.get_ai_model(),
+        required=True,
+        key=f"ai_model_{notebook_id}",
+        label_visibility="collapsed",
+        help="Used for the chat, summaries and quizzes. Flash is fast. Pro thinks harder and handles tricky material better.",
+    )
+    session.set_ai_model(picked)

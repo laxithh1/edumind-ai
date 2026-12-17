@@ -16,7 +16,9 @@ def _generate(user: dict, notebook_id: int, num_questions: int) -> None:
     """Write a new quiz, save it and make it the active one."""
     with st.spinner("Writing your quiz…"):
         questions = quiz_generator.generate_quiz(
-            user["id"], notebook_id, num_questions, source_ids=session.get_selected_source_ids(notebook_id)
+            user["id"], notebook_id, num_questions,
+            source_ids=session.get_selected_source_ids(notebook_id),
+            model=session.ai_model_id(),
         )
     when = utc_now()[:16].replace("T", " ")
     title = f"Quiz · {when} · {len(questions)} questions"

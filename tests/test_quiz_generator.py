@@ -50,6 +50,14 @@ def test_valid_quiz(owner: tuple[int, int]) -> None:
         assert question.citation.file_name == "sample.pdf"
 
 
+def test_quiz_leaves_room_for_thinking(owner: tuple[int, int]) -> None:
+    """A 5-question quiz keeps thinking on and asks for 5 x 250 + 4000 = 5250 tokens."""
+    fake = FakeLLM(_quiz_json(5))
+    generate_quiz(*owner, 5, llm=fake)
+    assert fake.calls[0]["think"] is True
+    assert fake.calls[0]["max_tokens"] == 5250
+
+
 def test_json_fences_are_removed(owner: tuple[int, int]) -> None:
     """The same JSON wrapped in ```json fences is still parsed."""
     questions = generate_quiz(*owner, 5, llm=FakeLLM("```json\n" + _quiz_json(5) + "\n```"))

@@ -80,12 +80,13 @@ def llm_model() -> str:
     return os.getenv("EDUMIND_MODEL", "deepseek-flash")
 
 
-# Models the student can pick in the chat: the name they see -> the DeepSeek model it calls.
-CHAT_MODELS = {
+# Models the student can pick for a notebook (chat, summaries and quizzes):
+# the name they see -> the DeepSeek model it calls.
+AI_MODELS = {
     "EduMind Flash": "deepseek-flash",
     "EduMind Pro": "deepseek-v4-pro",
 }
-DEFAULT_CHAT_MODEL = "EduMind Flash"
+DEFAULT_AI_MODEL = "EduMind Flash"
 
 LLM_MAX_TOKENS = 1500
 # How hard the model thinks before answering: "low" | "medium" | "high". Thinking uses output
@@ -95,12 +96,15 @@ SUMMARY_DIRECT_LIMIT_CHARS = 120_000
 QUIZ_SIZES = (5, 10, 15)
 QUIZ_MAX_CHUNKS = 30
 QUIZ_TOKENS_PER_QUESTION = 250
+# Quizzes keep the model's thinking on (the right answer must really be right). Thinking uses
+# output tokens too: with only the per-question room, 5-question quizzes were often cut off.
+QUIZ_THINKING_TOKENS = 4000
 # Summaries come as a PDF. Short = quick review before an exam, detailed = learning the topic.
 SUMMARY_WORDS = {"short": (250, 450), "detailed": (1300, 2000)}  # what the AI is asked to write
-SUMMARY_PAGES = {"short": "1-2", "detailed": "3-5"}  # the PDF length those words give
-# Room for the words plus the model's thinking. Short needs as much as detailed: deciding what to
-# leave out makes the model think longer (with 3000 it sometimes thought until the limit and wrote nothing).
-SUMMARY_MAX_TOKENS = {"short": 8000, "detailed": 8000}
+SUMMARY_PAGES = {"short": (1, 2), "detailed": (3, 5)}  # PDF pages; a longer PDF is shortened once
+# Summaries are written with thinking off: thinking sometimes used the whole limit and cut the
+# summary short. Without it all these tokens go to the text (a 2000-word summary is about 3000).
+SUMMARY_MAX_TOKENS = {"short": 4000, "detailed": 8000}
 SUMMARY_PDF_PAPER = "a4"
 
 # USD per million tokens (cache-miss input), DeepSeek peak prices as of Dec 2026.

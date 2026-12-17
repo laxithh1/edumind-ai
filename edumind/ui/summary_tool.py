@@ -20,8 +20,8 @@ LENGTH_HELP = {
 def _generate(user: dict, notebook_id: int, chosen_id: int | None, length: str) -> None:
     """Write a summary of one source (or all selected sources) and save it."""
     source_ids = [chosen_id] if chosen_id else session.get_selected_source_ids(notebook_id)
-    with st.spinner("Writing your summary… a detailed one can take up to a minute."):
-        answer = summarizer.summarize(user["id"], notebook_id, source_ids, length)
+    with st.spinner("Writing your summary… a detailed one can take a minute, or longer on EduMind Pro."):
+        answer = summarizer.summarize(user["id"], notebook_id, source_ids, length, model=session.ai_model_id())
     scope = "source" if chosen_id else "notebook"
     study.save_summary(user["id"], notebook_id, scope, source_ids, length, answer.text, answer.citations)
     st.rerun()

@@ -76,6 +76,17 @@ def test_request_reaches_client_and_model_override(monkeypatch: pytest.MonkeyPat
     assert client.calls[1]["model"] == "deepseek-v4-pro"
 
 
+def test_thinking_on_by_default_and_off_when_asked(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Normal calls send the effort setting; think=False turns DeepSeek's thinking off instead."""
+    client = _use(monkeypatch, FakeClient())
+    llm.ask_llm("sys", [{"role": "user", "content": "Hi"}])
+    llm.ask_llm("sys", [{"role": "user", "content": "Hi"}], think=False)
+    assert client.calls[0]["output_config"] == {"effort": config.LLM_EFFORT}
+    assert "thinking" not in client.calls[0]
+    assert client.calls[1]["thinking"] == {"type": "disabled"}
+    assert "output_config" not in client.calls[1]
+
+
 def test_authentication_error_message(monkeypatch: pytest.MonkeyPatch) -> None:
     """A bad API key gives the friendly key message."""
     _use(monkeypatch, FakeClient(error=_status_error(anthropic.AuthenticationError, 401)))

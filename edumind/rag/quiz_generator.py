@@ -85,8 +85,8 @@ def generate_quiz(
         for n, chunk in enumerate(passages, start=1)
     )
     system = SYSTEM_PROMPT.format(num=num_questions)
-    # A quiz is longer than a chat answer: leave room for every question and explanation.
-    max_tokens = max(config.LLM_MAX_TOKENS, num_questions * config.QUIZ_TOKENS_PER_QUESTION)
+    # Room for every question and explanation, plus the thinking before it.
+    max_tokens = num_questions * config.QUIZ_TOKENS_PER_QUESTION + config.QUIZ_THINKING_TOKENS
     messages = [{"role": "user", "content": material}]
 
     reply = llm(system, messages, max_tokens=max_tokens, model=model)

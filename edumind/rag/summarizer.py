@@ -9,6 +9,7 @@ from edumind.db.notebooks import get_notebook
 from edumind.db.sources import list_sources
 from edumind.errors import EduMindError
 from edumind.models import Answer, Citation, LLMResponse
+from edumind.rag import summary_pdf
 from edumind.rag.llm import ask_llm
 
 SYSTEM_PROMPT = """You are EduMind, a study assistant. Write a study summary of the course material below.
@@ -37,6 +38,11 @@ STYLES = {
 - Finish with a "## Key terms" section: one bullet per term, written as "- **term**: one-line meaning (file, p. N)".""",
 }
 COMBINE_PREFIX = "Combine these partial summaries into one summary. Keep every citation exactly as written."
+SHORTEN_PROMPT = """This summary makes a {pages}-page PDF, but it must be at most {max_pages} pages.
+Rewrite it about {percent}% shorter: keep the same structure, the most important points and the
+citations exactly as written, and follow all the rules above. Reply with only the new summary.
+
+{summary}"""
 CITATION_PATTERN = re.compile(r"\(([^()\n]+?\.pdf), p\. (\d+)\)")
 
 
@@ -105,7 +111,8 @@ def summarize(
 ) -> Answer:
     """Summarize the chosen ready sources as "short" (exam review) or "detailed" (learning) Markdown.
 
-    Long material is summarized in parts, then combined."""
+    Long material is summarized in parts, then combined. A summary whose PDF has too many pages is
+    shortened once."""
     if length not in STYLES:
         raise EduMindError("Choose a short or detailed summary.", "summarizer")
     ready = ready_source_ids(user_id, notebook_id, source_ids, "summarizer")
@@ -113,15 +120,16 @@ def summarize(
     blocks = _page_blocks(chunks)
     material = "\n\n".join(blocks)
     min_words, max_words = config.SUMMARY_WORDS[length]
+    min_pages, max_pages = config.SUMMARY_PAGES[length]
     system = SYSTEM_PROMPT.format(
-        style=STYLES[length], min_words=min_words, max_words=max_words, pages=config.SUMMARY_PAGES[length]
+        style=STYLES[length], min_words=min_words, max_words=max_words, pages=f"{min_pages}-{max_pages}"
     )
     max_tokens = config.SUMMARY_MAX_TOKENS[length]
     limit = config.SUMMARY_DIRECT_LIMIT_CHARS
 
     def call(content: str) -> LLMResponse:
-        """One AI call with the summary rules."""
-        return llm(system, [{"role": "user", "content": content}], max_tokens=max_tokens, model=model)
+        """One AI call with the summary rules. Thinking is off so the whole limit goes to the text."""
+        return llm(system, [{"role": "user", "content": content}], max_tokens=max_tokens, model=model, think=False)
 
     if len(material) <= limit:
         replies = [call(material)]
@@ -130,6 +138,13 @@ def summarize(
         parts = _split_into_parts(blocks, limit)
         replies = [call(f"This is part {i} of {len(parts)}.\n\n{part}") for i, part in enumerate(parts, start=1)]
         replies.append(call(COMBINE_PREFIX + "\n\n" + "\n\n".join(reply.text for reply in replies)))
+        text = replies[-1].text
+
+    # The AI often writes more than asked, so measure the real PDF and shorten it once if needed.
+    pages = summary_pdf.page_count(summary_pdf.build_summary_pdf(text, length, "Summary", ""))
+    if pages > max_pages:
+        percent = round(100 * (pages - max_pages + 0.5) / pages)
+        replies.append(call(SHORTEN_PROMPT.format(pages=pages, max_pages=max_pages, percent=percent, summary=text)))
         text = replies[-1].text
 
     return Answer(
