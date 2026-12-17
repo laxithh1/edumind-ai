@@ -197,3 +197,10 @@ def test_course_questions_are_answered_without_citations_rule() -> None:
     """The chat rules tell the AI not to cite general questions about the course."""
     assert 'Questions about\n   the course in general get a natural chat reply with NO citations' in answerer.SYSTEM_PROMPT
     assert '"What can you tell me about the course?"' in answerer.SYSTEM_PROMPT
+
+
+def test_a_quoted_list_is_highlighted_whole() -> None:
+    """When the answer is a list, every quoted item is highlighted, not just the first three."""
+    quotes = ["Explores layer by layer.", "Uses a queue.", "Good for shortest paths in unweighted graphs.",
+              "Visit all neighbors first", "Then move to the next level"]
+    assert quoted_highlight(SLIDE, quotes).splitlines() == quotes

@@ -50,7 +50,7 @@ How to answer:
 10. For every passage number you cited, add a line at the very end of your reply: {quote_tag} n] followed by
     the exact words from passage n that back up what you said, copied word for word on that one line (the
     shortest part that does; never the slide title or the page footer). Add one such line per supporting
-    part, at most two per passage. The student never sees these lines.
+    part (for a list, one line per item you used). The student never sees these lines.
 
 Course outline (file, page: first lines of the page):
 {outline}

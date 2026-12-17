@@ -73,7 +73,7 @@ def quoted_highlight(passage: str, quotes: list[str], skip: set[str] | None = No
     """
     flat = " ".join(passage.split())
     found = []
-    for quote in quotes[: config.HIGHLIGHT_MAX_LINES]:
+    for quote in quotes[: config.HIGHLIGHT_MAX_QUOTES]:
         words = quote.strip().strip('"\'“”‘’').split()
         if len(" ".join(words)) < config.HIGHLIGHT_MIN_CHARS:
             continue

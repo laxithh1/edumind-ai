@@ -59,7 +59,8 @@ SPELL_MIN_WORD = 3  # shorter words are left alone
 SPELL_CUTOFF = 0.8  # how similar (0-1) a course word must be to replace the typed word
 
 # Highlighting in the PDF viewer: only the passage lines that best match what the AI wrote.
-HIGHLIGHT_MAX_LINES = 3  # at most this many lines (or joined sentences) per citation
+HIGHLIGHT_MAX_LINES = 3  # at most this many lines picked by meaning per citation
+HIGHLIGHT_MAX_QUOTES = 8  # the AI's own quotes are checked word for word, so a whole list may be marked
 HIGHLIGHT_MARGIN = 0.08  # other lines are kept only if they score within this of the best line
 HIGHLIGHT_MIN_CHARS = 12  # shorter lines (page numbers, lone words) are never highlighted
 HIGHLIGHT_MIN_SCORE = 0.40  # a line must match at least this well; footers and titles score lower
