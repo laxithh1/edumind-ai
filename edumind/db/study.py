@@ -79,6 +79,20 @@ def list_summaries(user_id: int, notebook_id: int) -> list[dict]:
     ]
 
 
+def clear_summaries(user_id: int, notebook_id: int) -> int:
+    """Delete the summaries of the student's notebook and return how many were deleted."""
+    get_notebook(user_id, notebook_id)
+    conn = get_connection()
+    try:
+        cur = conn.execute(
+            "DELETE FROM summaries WHERE notebook_id = ? AND user_id = ?", (notebook_id, user_id)
+        )
+        conn.commit()
+        return cur.rowcount
+    finally:
+        conn.close()
+
+
 def save_quiz(user_id: int, notebook_id: int, title: str, questions: list[QuizQuestion]) -> int:
     """Save a quiz in the student's notebook and return its id."""
     get_notebook(user_id, notebook_id)
@@ -116,6 +130,33 @@ def get_quiz(user_id: int, quiz_id: int) -> dict:
         "questions": [QuizQuestion.from_dict(item) for item in json.loads(row["questions_json"])],
         "created_at": row["created_at"],
     }
+
+
+def count_quizzes(user_id: int, notebook_id: int) -> int:
+    """How many quizzes the student's notebook has."""
+    get_notebook(user_id, notebook_id)
+    conn = get_connection()
+    try:
+        row = conn.execute(
+            "SELECT COUNT(*) AS total FROM quizzes WHERE notebook_id = ? AND user_id = ?", (notebook_id, user_id)
+        ).fetchone()
+        return row["total"]
+    finally:
+        conn.close()
+
+
+def clear_quizzes(user_id: int, notebook_id: int) -> int:
+    """Delete the quizzes of the student's notebook, and so their scores. Returns how many quizzes."""
+    get_notebook(user_id, notebook_id)
+    conn = get_connection()
+    try:
+        cur = conn.execute(
+            "DELETE FROM quizzes WHERE notebook_id = ? AND user_id = ?", (notebook_id, user_id)
+        )
+        conn.commit()
+        return cur.rowcount
+    finally:
+        conn.close()
 
 
 def save_attempt(user_id: int, quiz_id: int, answers: list[int | None], score: int, total: int) -> int:

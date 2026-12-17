@@ -2,16 +2,16 @@
 
 import streamlit as st
 
-from edumind.db.chats import add_message, list_messages
+from edumind.db.chats import add_message, clear_messages, list_messages
 from edumind.db.sources import count_ready_sources
 from edumind.errors import EduMindError
 from edumind.rag import answerer
 from edumind.ui import session, style
-from edumind.ui.components import render_answer
+from edumind.ui.components import render_answer, render_clear_button
 
 
 AVATARS = {"user": ":material/person:", "assistant": str(style.FAVICON)}
-HISTORY_HEIGHT = 420  # pixels; leaves room for the question box inside the panel
+HISTORY_HEIGHT = 376  # pixels; leaves room for the Clear chat button and the question box
 
 
 def _render_message(message: dict) -> None:
@@ -48,6 +48,13 @@ def render_chat_panel(user: dict, notebook_id: int) -> None:
         st.info("Upload a PDF to start asking questions.")
 
     messages = list_messages(user["id"], notebook_id)
+    if messages:
+        render_clear_button(
+            "Clear chat",
+            "Clear all messages in this notebook? This can't be undone.",
+            f"chat_{notebook_id}",
+            lambda: clear_messages(user["id"], notebook_id),
+        )
     history = st.container(height=HISTORY_HEIGHT, border=False, key="chat_history", autoscroll=True)
     with history:
         if not messages:

@@ -105,3 +105,44 @@ def test_new_quiz(indexed: tuple[int, int]) -> None:
     _button(at, "New quiz").click().run()
     assert not at.exception
     assert "Generate quiz" in [b.label for b in at.button]
+
+
+def test_no_clear_button_without_quizzes(indexed: tuple[int, int]) -> None:
+    """A notebook with no quizzes has nothing to clear."""
+    at = _open_notebook()
+    assert "Clear quizzes" not in [b.label for b in at.button]
+
+
+def test_clear_quizzes_after_result(indexed: tuple[int, int]) -> None:
+    """Clearing from the result screen removes the scores and goes back to the start."""
+    at = _open_notebook()
+    _answer_and_submit(at)
+    _button(at, "Clear quizzes").click().run()
+    assert any("Clear all quizzes and scores in this notebook? This can't be undone." in w.value for w in at.warning)
+    _button(at, "Yes, clear").click().run()
+    assert not at.exception
+    labels = [b.label for b in at.button]
+    assert "Generate quiz" in labels and "Clear quizzes" not in labels
+    assert not any("Past scores" in md.value for md in at.markdown)
+
+
+def test_clear_quizzes_while_answering(indexed: tuple[int, int]) -> None:
+    """Clearing a quiz that is still on screen doesn't leave a broken screen behind."""
+    at = _open_notebook()
+    _button(at, "Generate quiz").click().run()
+    _button(at, "Clear quizzes").click().run()
+    _button(at, "Yes, clear").click().run()
+    assert not at.exception
+    assert not at.error
+    assert "Generate quiz" in [b.label for b in at.button]
+
+
+def test_cancel_keeps_quizzes(indexed: tuple[int, int]) -> None:
+    """'Clear quizzes' then 'Cancel' keeps the score."""
+    at = _open_notebook()
+    _answer_and_submit(at)
+    _button(at, "Clear quizzes").click().run()
+    _button(at, "Cancel").click().run()
+    assert not at.exception
+    assert at.metric[0].value == "3/5"
+    assert at.dataframe[0].value["Score"].tolist() == ["3/5"]
