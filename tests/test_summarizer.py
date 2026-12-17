@@ -33,12 +33,33 @@ def _sent_text(fake: FakeLLM, call: int = 0) -> str:
 
 
 def test_short_summary_one_call(library: dict) -> None:
-    """A short summary makes 1 call that has the page label and the length rule."""
+    """A short summary makes 1 call that has the page label and the short rules (1-2 pages, one line each)."""
     fake = FakeLLM("Summary")
     summarize(library["user_id"], library["notebook_id"], [library["ids"]["sample.pdf"]], "short", llm=fake)
     assert len(fake.calls) == 1
-    assert "(sample.pdf, p. 5)" in _sent_text(fake)
-    assert "150 to 250 words" in _sent_text(fake)
+    sent = _sent_text(fake)
+    assert "(sample.pdf, p. 5)" in sent
+    assert "250 to 450 words" in sent
+    assert "1-2 pages" in sent
+    assert "quick review just before an exam" in sent
+    assert "Each bullet is ONE short line" in sent
+    assert "No explanations, no examples" in sent
+    assert fake.calls[0]["max_tokens"] == 8000
+
+
+def test_detailed_summary_rules(library: dict) -> None:
+    """A detailed summary asks for 3-5 pages with explanations, definitions, examples and key terms."""
+    fake = FakeLLM("Summary")
+    summarize(library["user_id"], library["notebook_id"], None, "detailed", llm=fake)
+    sent = _sent_text(fake)
+    assert "1300 to 2000 words" in sent
+    assert "3-5 pages" in sent
+    assert "learning the topic properly" in sent
+    assert "**Definition:**" in sent
+    assert "**Example:**" in sent
+    assert "## Key terms" in sent
+    assert "ONE line" not in sent
+    assert fake.calls[0]["max_tokens"] == 8000
 
 
 def test_citation_found_in_output(library: dict) -> None:

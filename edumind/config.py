@@ -95,7 +95,13 @@ SUMMARY_DIRECT_LIMIT_CHARS = 120_000
 QUIZ_SIZES = (5, 10, 15)
 QUIZ_MAX_CHUNKS = 30
 QUIZ_TOKENS_PER_QUESTION = 250
-SUMMARY_MAX_TOKENS = 3000
+# Summaries come as a PDF. Short = quick review before an exam, detailed = learning the topic.
+SUMMARY_WORDS = {"short": (250, 450), "detailed": (1300, 2000)}  # what the AI is asked to write
+SUMMARY_PAGES = {"short": "1-2", "detailed": "3-5"}  # the PDF length those words give
+# Room for the words plus the model's thinking. Short needs as much as detailed: deciding what to
+# leave out makes the model think longer (with 3000 it sometimes thought until the limit and wrote nothing).
+SUMMARY_MAX_TOKENS = {"short": 8000, "detailed": 8000}
+SUMMARY_PDF_PAPER = "a4"
 
 # USD per million tokens (cache-miss input), DeepSeek peak prices as of Dec 2026.
 # Off-peak hours cost half. Check https://api-docs.deepseek.com/quick_start/pricing

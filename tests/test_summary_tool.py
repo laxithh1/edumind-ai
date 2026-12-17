@@ -113,3 +113,36 @@ def test_cancel_keeps_summaries(indexed: tuple[int, int]) -> None:
     _button(at, "Cancel").click().run()
     assert not at.exception
     assert any("Key ideas" in md.value for md in at.markdown)
+
+
+def test_download_button_appears_after_summary(indexed: tuple[int, int]) -> None:
+    """No Download PDF button before a summary exists; one after 'Generate summary'."""
+    at = _open_notebook()
+    assert not [b for b in at.download_button if b.label == "Download PDF"]
+    _button(at, "Generate summary").click().run()
+    assert not at.exception
+    assert len([b for b in at.download_button if b.label == "Download PDF"]) == 1
+
+
+def test_each_previous_summary_has_a_download(indexed: tuple[int, int]) -> None:
+    """With two summaries, the newest and the older one each get a Download PDF button."""
+    at = _open_notebook()
+    _button(at, "Generate summary").click().run()
+    _button(at, "Generate summary").click().run()
+    assert len([b for b in at.download_button if b.label == "Download PDF"]) == 2
+
+
+def test_length_explains_purpose(indexed: tuple[int, int]) -> None:
+    """The length choice says what each summary is for."""
+    at = _open_notebook()
+    assert any("For a quick review before an exam." in c.value for c in at.caption)
+    at.button_group(key=f"summary_length_{indexed[1]}").set_value("Detailed").run()
+    assert any("For learning the topic." in c.value for c in at.caption)
+
+
+def test_pdf_file_name() -> None:
+    """The file name uses the notebook name (safe characters only) and the length."""
+    from edumind.ui.summary_tool import _pdf_file_name
+
+    assert _pdf_file_name("Databases", {"length": "short"}) == "Databases_short_summary.pdf"
+    assert _pdf_file_name("Algoritma / Analizi?", {"length": "detailed"}) == "Algoritma___Analizi_detailed_summary.pdf"
