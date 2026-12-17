@@ -42,6 +42,9 @@ class Citation:
     file_name: str
     page_number: int
     text: str
+    # The lines that back up the claim, one per line. "" = no line of the text matches (the fact may be
+    # in a picture), so nothing is highlighted. None = an older citation: highlight the whole passage.
+    highlight: str | None = None
 
     def to_dict(self) -> dict:
         """Turn the citation into a plain dict (for saving as JSON)."""
@@ -55,6 +58,7 @@ class Citation:
             file_name=data["file_name"],
             page_number=data["page_number"],
             text=data["text"],
+            highlight=data.get("highlight"),  # citations saved before highlights have none
         )
 
 

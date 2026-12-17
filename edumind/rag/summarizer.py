@@ -10,6 +10,7 @@ from edumind.db.sources import list_sources
 from edumind.errors import EduMindError
 from edumind.models import Answer, Citation, LLMResponse
 from edumind.rag import summary_pdf
+from edumind.rag.highlighter import claim_sentences, pick_highlight
 from edumind.rag.llm import ask_llm
 
 SYSTEM_PROMPT = """You are EduMind, a study assistant. Write a study summary of the course material below.
@@ -87,17 +88,25 @@ def _split_into_parts(blocks: list[str], limit: int) -> list[str]:
 
 
 def _build_citations(text: str, chunks: list[dict]) -> list[Citation]:
-    """Unique citations in order of appearance, each with the first chunk text of its page."""
+    """Unique citations in order of appearance, each with the first chunk text of its page.
+
+    The highlight is picked from the whole page, matched against the bullets that cite it.
+    """
     page_text: dict[tuple[str, int], str] = {}
+    whole_page: dict[tuple[str, int], list[str]] = {}
     for chunk in chunks:
-        page_text.setdefault((chunk["file_name"], chunk["page_number"]), chunk["text"])
+        key = (chunk["file_name"], chunk["page_number"])
+        page_text.setdefault(key, chunk["text"])
+        whole_page.setdefault(key, []).append(chunk["text"])
     citations: list[Citation] = []
     seen: set[tuple[str, int]] = set()
     for match in CITATION_PATTERN.finditer(text):
         key = (match.group(1), int(match.group(2)))
         if key not in seen:
             seen.add(key)
-            citations.append(Citation(len(citations) + 1, key[0], key[1], page_text.get(key, "")))
+            claims = claim_sentences(text, match.group(0))
+            highlight = pick_highlight("\n".join(whole_page.get(key, [])), claims)
+            citations.append(Citation(len(citations) + 1, key[0], key[1], page_text.get(key, ""), highlight))
     return citations
 
 

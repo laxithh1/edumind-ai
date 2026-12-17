@@ -8,15 +8,18 @@ from edumind import config
 from edumind.db.chunks import get_chunks_for_sources
 from edumind.errors import EduMindError
 from edumind.models import Citation, LLMResponse, QuizQuestion
+from edumind.rag.highlighter import pick_highlight, quoted_highlight
 from edumind.rag.llm import ask_llm
 from edumind.rag.summarizer import ready_source_ids
 
 SYSTEM_PROMPT = """Create {num} multiple-choice questions that test understanding of the numbered passages.
 Use ONLY these passages. Each question has exactly 4 different options and exactly one correct
 answer. Mix easy and harder questions and cover different passages. Write in the same language
-as the passages. Reply with JSON only, no other text, in this format:
+as the passages. "quote" is the exact words of the source passage that prove the answer, copied word for
+word (the shortest part that does, never the slide title or page footer). Reply with JSON only, no other
+text, in this format:
 {{"questions": [{{"question": "...", "options": ["...", "...", "...", "..."], "correct_index": 0,
-"explanation": "One sentence on why.", "source": 1}}]}}"""
+"explanation": "One sentence on why.", "source": 1, "quote": "..."}}]}}"""
 
 
 def _spread_evenly(chunks: list[dict], limit: int) -> list[dict]:
@@ -104,7 +107,11 @@ def generate_quiz(
     result = []
     for item in questions:
         passage = passages[item["source"] - 1]
-        citation = Citation(item["source"], passage["file_name"], passage["page_number"], passage["text"])
+        # Highlight the AI's quote if it is really in the passage, else the lines closest to the answer.
+        quote = item.get("quote") if isinstance(item.get("quote"), str) else ""
+        claim = f'{item["question"]} {item["options"][item["correct_index"]]}. {item["explanation"]}'
+        highlight = quoted_highlight(passage["text"], [quote]) or pick_highlight(passage["text"], [quote, claim])
+        citation = Citation(item["source"], passage["file_name"], passage["page_number"], passage["text"], highlight)
         result.append(
             QuizQuestion(item["question"], item["options"], item["correct_index"], item["explanation"], citation)
         )

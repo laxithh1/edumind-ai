@@ -6,6 +6,7 @@ from typing import Callable
 from edumind import config
 from edumind.db.chunks import get_chunks_for_sources
 from edumind.models import Answer, Citation, LLMResponse, RetrievedChunk
+from edumind.rag.highlighter import claim_sentences, pick_highlight, quoted_highlight
 from edumind.rag.llm import ask_llm
 from edumind.rag.retriever import retrieve
 from edumind.rag.summarizer import ready_source_ids
@@ -16,13 +17,14 @@ SYSTEM_PROMPT = """You are EduMind, a friendly study assistant helping a student
 outline of the student's course files and the numbered passages that best match their question.
 
 How to answer:
-1. When the passages answer the question, answer from them. End every sentence that uses a passage with its
-   number in square brackets, like [1] or [2][3]. Only use numbers from the passages list.
+1. When the passages answer the question, answer from them. When a sentence states a specific fact taken from a
+   passage (a definition, a rule, a formula, a step, a number, an example), end it with that passage's number
+   in square brackets, like [1] or [2][3]. Only use numbers from the passages list.
 2. When the question is about the course but needs your judgement rather than a fact from the files (for
    example what the exam might focus on, which topics matter most, how to study, or where to start), give a
    genuinely helpful answer based on the outline and passages. Be honest that it is your judgement: you cannot
    know what the exam will contain, so never promise it, and suggest confirming with the instructor when it
-   matters. Cite passages where you use them.
+   matters. Cite a passage only where you state a specific fact from it.
 3. You may use general knowledge to explain an idea more simply or give an extra example, but say clearly when
    something goes beyond the files. Never invent facts about this specific course, such as dates, grading,
    or what the instructor said.
@@ -37,6 +39,14 @@ How to answer:
 8. When your files do not contain the answer, so your main answer comes from general knowledge or you are
    turning down an off-topic question, put the tag {not_in_files} alone on the first line. The student never
    sees it. Do not add it when the files answer the question, or for judgement questions about the course.
+9. Cite only when it helps the student check a fact. Do not cite opinions, advice, encouragement, study
+   tips, greetings, small talk or general remarks: for example "Is this course easy?", "How should I
+   study?" or "Thanks!" get a natural answer with no citations, unless you quote a specific fact from the
+   files. Never put a citation on every sentence by habit.
+10. For every passage number you cited, add a line at the very end of your reply: {quote_tag} n] followed by
+    the exact words from passage n that back up what you said, copied word for word (the shortest part
+    that does, at most two lines; never the slide title or the page footer). Add one such line per
+    supporting part, at most two per passage. The student never sees these lines.
 
 Course outline (file, page: first lines of the page):
 {outline}
@@ -49,6 +59,9 @@ NO_PASSAGES_TEXT = "(No passage closely matches this question.)"
 NOT_IN_FILES_TAG = "[NOT_IN_FILES]"
 
 CITATION_PATTERN = re.compile(r"\[(\d+)\]")
+# Hidden lines at the end of a reply, "[QUOTE 2] exact words", say which words of passage 2 to highlight.
+QUOTE_TAG = "[QUOTE"
+QUOTE_PATTERN = re.compile(r"^\s*\[QUOTE\s+(\d+)\]\s*(.+?)\s*$", re.MULTILINE)
 
 
 def _course_outline(chunks: list[dict]) -> str:
@@ -79,8 +92,21 @@ def _sources_text(chunks: list[RetrievedChunk]) -> str:
     )
 
 
-def _extract_citations(text: str, chunks: list[RetrievedChunk]) -> tuple[str, list[Citation]]:
-    """Build citations from every valid [n] and remove any out-of-range [n] from the text."""
+def _split_quotes(text: str) -> tuple[str, dict[int, list[str]]]:
+    """Take the hidden [QUOTE n] lines out of the reply. Returns the clean text and the quotes per passage."""
+    quotes: dict[int, list[str]] = {}
+    for match in QUOTE_PATTERN.finditer(text):
+        quotes.setdefault(int(match.group(1)), []).append(match.group(2))
+    return QUOTE_PATTERN.sub("", text).strip(), quotes
+
+
+def _extract_citations(
+    text: str, chunks: list[RetrievedChunk], quotes: dict[int, list[str]] | None = None
+) -> tuple[str, list[Citation]]:
+    """Build citations from every valid [n] and remove any out-of-range [n] from the text.
+
+    Each citation's highlight is the AI's quote when it is really in the passage, else the closest lines.
+    """
     citations: dict[int, Citation] = {}
 
     def check(match: re.Match) -> str:
@@ -93,6 +119,10 @@ def _extract_citations(text: str, chunks: list[RetrievedChunk]) -> tuple[str, li
         return match.group(0)
 
     cleaned = CITATION_PATTERN.sub(check, text)
+    for citation in citations.values():
+        said = (quotes or {}).get(citation.number, [])
+        claims = claim_sentences(cleaned, f"[{citation.number}]")
+        citation.highlight = quoted_highlight(citation.text, said) or pick_highlight(citation.text, said + claims)
     return cleaned, list(citations.values())
 
 
@@ -157,10 +187,10 @@ def answer_question(
     outline = _course_outline(get_chunks_for_sources(ready_ids))
 
     system = SYSTEM_PROMPT.format(
-        outline=outline, sources=_sources_text(passages), not_in_files=NOT_IN_FILES_TAG
+        outline=outline, sources=_sources_text(passages), not_in_files=NOT_IN_FILES_TAG, quote_tag=QUOTE_TAG
     )
     reply = llm(system, _memory_messages(history, question), model=model)
     found = NOT_IN_FILES_TAG not in reply.text
-    text = reply.text.replace(NOT_IN_FILES_TAG, "").strip()
-    text, citations = _extract_citations(text, passages)
+    text, quotes = _split_quotes(reply.text.replace(NOT_IN_FILES_TAG, ""))
+    text, citations = _extract_citations(text, passages, quotes)
     return Answer(text, citations, found, reply.input_tokens, reply.output_tokens)
