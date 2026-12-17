@@ -173,7 +173,7 @@ button:focus-visible, [role="tab"]:focus-visible, a:focus-visible {
 
 :has(> .st-key-chat_history) { flex: 0 0 auto !important; }
 :has(> .st-key-chat_history), .st-key-chat_history {
-  height: max(376px, calc(100vh - 429px)) !important;
+  height: max(331px, calc(100vh - 474px)) !important;
   max-height: none !important;
 }
 

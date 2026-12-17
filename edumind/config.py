@@ -80,6 +80,13 @@ def llm_model() -> str:
     return os.getenv("EDUMIND_MODEL", "deepseek-flash")
 
 
+# Models the student can pick in the chat: the name they see -> the DeepSeek model it calls.
+CHAT_MODELS = {
+    "EduMind Flash": "deepseek-flash",
+    "EduMind Pro": "deepseek-v4-pro",
+}
+DEFAULT_CHAT_MODEL = "EduMind Flash"
+
 LLM_MAX_TOKENS = 1500
 # How hard the model thinks before answering: "low" | "medium" | "high". Thinking uses output
 # tokens, so a low effort keeps answers fast, cheap and inside LLM_MAX_TOKENS.
