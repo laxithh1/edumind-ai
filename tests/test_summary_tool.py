@@ -61,23 +61,51 @@ def test_no_ready_sources(owner: tuple[int, int]) -> None:
     assert any("Upload a PDF to create a summary." in box.value for box in at.info)
 
 
+def _table_rows(at: AppTest, key_start: str) -> list[dict]:
+    """The rows of the table whose key starts with key_start."""
+    table = next(df for df in at.dataframe if df.key and df.key.startswith(key_start))
+    return table.value.to_dict("records")
+
+
+def _select_row(at: AppTest, key_start: str, row: int) -> None:
+    """Click one row of a table, like the student does."""
+    key = next(df.key for df in at.dataframe if df.key and df.key.startswith(key_start))
+    at.session_state[key] = {"selection": {"rows": [row], "columns": [], "cells": []}}
+    at.run()
+
+
 def test_generate_shows_summary(indexed: tuple[int, int]) -> None:
-    """'Generate summary' shows the text and a citation expander."""
+    """'Generate summary' opens the new summary: its text, and its page in the folded-away sources."""
     at = _open_notebook()
     _button(at, "Generate summary").click().run()
     assert not at.exception
     assert any("Key ideas" in md.value for md in at.markdown)
-    assert any("sample.pdf — page 5" in expander.label for expander in at.expander)
+    assert any(expander.label == "Sources · 1 pages" for expander in at.expander)
+    assert "sample.pdf — page 5" in [b.label for b in at.button]
 
 
 def test_previous_summaries(indexed: tuple[int, int]) -> None:
-    """Generating twice shows 'Previous summaries' with 1 expander."""
+    """Generating twice lists both in the 'Your summaries' table; only one is open at a time."""
     at = _open_notebook()
     _button(at, "Generate summary").click().run()
     _button(at, "Generate summary").click().run()
     assert not at.exception
-    assert any("Previous summaries" in md.value for md in at.markdown)
-    assert len([expander for expander in at.expander if "All sources" in expander.label]) == 1
+    assert any("Your summaries" in md.value for md in at.markdown)
+    rows = _table_rows(at, "summary_table_")
+    assert [(row["Length"], row["Covers"]) for row in rows] == [("Short", "All sources")] * 2
+    assert sum("Key ideas" in md.value for md in at.markdown) == 1
+
+
+def test_click_a_row_opens_that_summary(indexed: tuple[int, int]) -> None:
+    """Clicking the older summary's row opens it; Close hides it again."""
+    at = _open_notebook()
+    _button(at, "Generate summary").click().run()
+    _button(at, "Close").click().run()
+    assert not any("Key ideas" in md.value for md in at.markdown)
+    assert any("Click a row to open the summary" in c.value for c in at.caption)
+    _select_row(at, "summary_table_", 0)
+    assert any("Key ideas" in md.value for md in at.markdown)
+    assert len([b for b in at.download_button if b.label == "Download PDF"]) == 1
 
 
 def test_error_is_shown(indexed: tuple[int, int], monkeypatch: pytest.MonkeyPatch) -> None:
@@ -125,11 +153,15 @@ def test_download_button_appears_after_summary(indexed: tuple[int, int]) -> None
 
 
 def test_each_previous_summary_has_a_download(indexed: tuple[int, int]) -> None:
-    """With two summaries, the newest and the older one each get a Download PDF button."""
+    """With two summaries, each one, opened from the table, has its own Download PDF button."""
     at = _open_notebook()
     _button(at, "Generate summary").click().run()
     _button(at, "Generate summary").click().run()
-    assert len([b for b in at.download_button if b.label == "Download PDF"]) == 2
+    keys = []
+    for row in (0, 1):
+        _select_row(at, "summary_table_", row)
+        keys += [b.key for b in at.download_button if b.label == "Download PDF"]
+    assert len(keys) == 2 and keys[0] != keys[1]
 
 
 def test_length_explains_purpose(indexed: tuple[int, int]) -> None:

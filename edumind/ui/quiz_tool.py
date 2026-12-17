@@ -153,29 +153,48 @@ def _score_line(item: dict) -> str:
 
 
 def _render_saved_quizzes(user: dict, notebook_id: int) -> None:
-    """Every quiz of this notebook, newest first, to take again or to review the last try."""
+    """The 'Your quizzes' table, newest first. Clicking a row offers to retake or review that quiz."""
     saved = study.list_quizzes(user["id"], notebook_id)
     if not saved:
         return
     st.markdown("**Your quizzes**")
-    for item in saved:
-        with st.container(border=True, key=f"saved_quiz_{item['id']}"):
-            when = item["created_at"][:16].replace("T", " ")
-            st.markdown(f"**{when}** · {item['question_count']} questions")
-            st.caption(_score_line(item))
-            take_col, review_col = st.columns(2)
-            label = "Retake" if item["tries"] else "Take quiz"
-            if take_col.button(label, key=f"quiz_take_{item['id']}", icon=":material/replay:", width="stretch"):
-                _open_quiz(notebook_id, item["id"])
-                st.rerun()
-            if review_col.button(
-                "Review", key=f"quiz_review_{item['id']}", icon=":material/fact_check:",
-                width="stretch", disabled=not item["tries"],
-                help="See your last answers: what was right, what was wrong and why.",
-            ):
-                quiz = study.get_quiz(user["id"], item["id"])
-                _open_quiz(notebook_id, item["id"], _review_result(user, quiz))
-                st.rerun()
+    rows = [
+        {
+            "Date": item["created_at"][5:16].replace("T", " "),
+            "Last": f"{item['last_score']}/{item['question_count']}" if item["tries"] else "—",
+            "Best": f"{item['best_score']}/{item['question_count']}" if item["tries"] else "—",
+            "Tries": item["tries"],
+        }
+        for item in saved
+    ]
+    event = st.dataframe(
+        rows, hide_index=True, on_select="rerun", selection_mode="single-row",
+        key=f"quiz_table_{notebook_id}", width="stretch",
+        column_config={
+            "Date": st.column_config.TextColumn(width=82),
+            "Last": st.column_config.TextColumn(width=46),
+            "Best": st.column_config.TextColumn(width=46),
+            "Tries": st.column_config.NumberColumn(width=44),
+        },
+    )
+    if not event.selection.rows:
+        st.caption("Click a row to retake that quiz or review your last try.")
+        return
+    item = saved[event.selection.rows[0]]
+    st.caption(f"Quiz of {item['created_at'][:16].replace('T', ' ')} · {_score_line(item)}")
+    take_col, review_col = st.columns(2)
+    label = "Retake" if item["tries"] else "Take quiz"
+    if take_col.button(label, key=f"quiz_take_{item['id']}", icon=":material/replay:", width="stretch"):
+        _open_quiz(notebook_id, item["id"])
+        st.rerun()
+    if review_col.button(
+        "Review", key=f"quiz_review_{item['id']}", icon=":material/fact_check:",
+        width="stretch", disabled=not item["tries"],
+        help="See your last answers: what was right, what was wrong and why.",
+    ):
+        quiz = study.get_quiz(user["id"], item["id"])
+        _open_quiz(notebook_id, item["id"], _review_result(user, quiz))
+        st.rerun()
 
 
 def _clear_quizzes(user: dict, notebook_id: int) -> None:

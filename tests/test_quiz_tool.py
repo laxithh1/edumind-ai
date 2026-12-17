@@ -91,8 +91,28 @@ def test_submit_shows_score(indexed: tuple[int, int]) -> None:
 
 
 def _saved_lines(at: AppTest) -> list[str]:
-    """The score lines of the 'Your quizzes' list."""
-    return [c.value for c in at.caption if c.value.startswith(("Last ", "Not taken"))]
+    """Each row of the 'Your quizzes' table as 'Last 3/5 · best 3/5 · 1 try' (or 'Not taken yet')."""
+    table = next(df for df in at.dataframe if df.key == "quiz_table_" + str(_notebook_id(at)))
+    lines = []
+    for row in table.value.to_dict("records"):
+        if row["Tries"] == 0:
+            lines.append("Not taken yet")
+        else:
+            tries = "1 try" if row["Tries"] == 1 else f"{row['Tries']} tries"
+            lines.append(f"Last {row['Last']} · best {row['Best']} · {tries}")
+    return lines
+
+
+def _notebook_id(at: AppTest) -> int:
+    """The open notebook's id, read from the quiz table's key."""
+    key = next(df.key for df in at.dataframe if df.key and df.key.startswith("quiz_table_"))
+    return int(key.removeprefix("quiz_table_"))
+
+
+def _select_quiz(at: AppTest, row: int) -> None:
+    """Click one row of the 'Your quizzes' table, like the student does."""
+    at.session_state[f"quiz_table_{_notebook_id(at)}"] = {"selection": {"rows": [row], "columns": [], "cells": []}}
+    at.run()
 
 
 def test_past_scores(indexed: tuple[int, int]) -> None:
@@ -187,6 +207,8 @@ def test_unfinished_quiz_is_listed_and_can_be_taken(indexed: tuple[int, int]) ->
     _button(at, "Generate quiz").click().run()
     _button(at, "Back to quizzes").click().run()
     assert _saved_lines(at) == ["Not taken yet"]
+    assert "Review" not in [b.label for b in at.button]  # nothing to do until a row is clicked
+    _select_quiz(at, 0)
     assert next(b for b in at.button if b.label == "Review").disabled
     _button(at, "Take quiz").click().run()
     assert len(_question_radios(at)) == 5
@@ -197,6 +219,7 @@ def test_retake_starts_with_empty_answers_and_adds_a_try(indexed: tuple[int, int
     at = _open_notebook()
     _answer_and_submit(at)  # 3/5
     _button(at, "New quiz").click().run()
+    _select_quiz(at, 0)
     _button(at, "Retake").click().run()
     radios = _question_radios(at)
     assert [r.label for r in radios] == [f"{i}. Question {i}?" for i in range(1, 6)]
@@ -215,6 +238,7 @@ def test_review_shows_the_last_try_with_your_wrong_answers(indexed: tuple[int, i
     at = _open_notebook()
     _answer_and_submit(at)  # questions 4 and 5 answered "Wrong A"
     _button(at, "New quiz").click().run()
+    _select_quiz(at, 0)
     _button(at, "Review").click().run()
     assert not at.exception
     assert at.metric[0].value == "3/5"
