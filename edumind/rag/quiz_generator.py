@@ -1,29 +1,48 @@
 """Create multiple-choice quizzes from a student's sources, and grade them."""
 
 import json
+import random
 import re
 from typing import Callable
 
 from edumind import config
 from edumind.db.chunks import get_chunks_for_sources
+from edumind.db.study import recent_quiz_questions
 from edumind.errors import EduMindError
 from edumind.models import Citation, LLMResponse, QuizQuestion
+from edumind.rag.highlighter import pick_highlight, quoted_highlight, repeated_lines
 from edumind.rag.llm import ask_llm
 from edumind.rag.summarizer import ready_source_ids
 
 SYSTEM_PROMPT = """Create {num} multiple-choice questions that test understanding of the numbered passages.
 Use ONLY these passages. Each question has exactly 4 different options and exactly one correct
-answer. Mix easy and harder questions and cover different passages. Write in the same language
-as the passages. Reply with JSON only, no other text, in this format:
+answer. Mix easy and harder questions and cover different passages. Vary the kind of question:
+what a term means, applying an idea to a small example, comparing two ideas, which statement is
+true, what happens next in a process, spotting a mistake. Write in the same language as the passages. The explanation talks to the student about "your slides" or "your files" and never
+mentions passages or their numbers. "quote" is the exact words of the source passage that prove the answer, copied word for
+word (the shortest part that does, never the slide title or page footer). Reply with JSON only, no other
+text, in this format:
 {{"questions": [{{"question": "...", "options": ["...", "...", "...", "..."], "correct_index": 0,
-"explanation": "One sentence on why.", "source": 1}}]}}"""
+"explanation": "One sentence on why.", "source": 1, "quote": "..."}}]}}"""
 
 
-def _spread_evenly(chunks: list[dict], limit: int) -> list[dict]:
-    """Pick at most limit chunks spread evenly from start to end."""
-    if len(chunks) <= limit:
-        return chunks
-    return [chunks[i * len(chunks) // limit] for i in range(limit)]
+AVOID_TEXT = """The student already had these questions in earlier quizzes. Write new ones: ask about other
+facts, or test a fact in a clearly different way. At most {allowed} of your questions may cover a fact
+listed here.
+{questions}"""
+
+
+def _pick_passages(chunks: list[dict], limit: int, rng: random.Random) -> list[dict]:
+    """At most limit passages, picked at random and in a random order, so each quiz starts somewhere else."""
+    return rng.sample(chunks, min(limit, len(chunks)))
+
+
+def _avoid_text(earlier: list[str], num_questions: int) -> str:
+    """The note listing earlier questions, or "" for a notebook's first quiz."""
+    if not earlier:
+        return ""
+    allowed = max(1, num_questions // 5)
+    return AVOID_TEXT.format(allowed=allowed, questions="\n".join(f"- {question}" for question in earlier))
 
 
 def _problem_with(item: dict, passage_count: int) -> str | None:
@@ -74,19 +93,30 @@ def generate_quiz(
     source_ids: list[int] | None = None,
     llm: Callable[..., LLMResponse] = ask_llm,
     model: str | None = None,
+    rng: random.Random | None = None,
 ) -> list[QuizQuestion]:
-    """Ask the AI for a quiz on the chosen ready sources, checking its reply strictly."""
+    """Ask the AI for a quiz on the chosen ready sources, checking its reply strictly.
+
+    Each quiz differs: the passages come in a random order (rng, for tests), and the AI is told the
+    notebook's recent questions so it writes new ones.
+    """
     if num_questions not in config.QUIZ_SIZES:
         raise EduMindError("Choose 5, 10 or 15 questions.", "quiz")
     ready = ready_source_ids(user_id, notebook_id, source_ids, "quiz")
-    passages = _spread_evenly(get_chunks_for_sources(ready), config.QUIZ_MAX_CHUNKS)
+    all_chunks = get_chunks_for_sources(ready)
+    skip = repeated_lines(all_chunks)  # footers and repeated titles are never highlighted
+    passages = _pick_passages(all_chunks, config.QUIZ_MAX_CHUNKS, rng or random.Random())
     material = "\n\n".join(
         f"[{n}] ({chunk['file_name']}, p. {chunk['page_number']})\n{chunk['text']}"
         for n, chunk in enumerate(passages, start=1)
     )
+    earlier = recent_quiz_questions(user_id, notebook_id, config.QUIZ_AVOID_RECENT)
+    avoid = _avoid_text(earlier, num_questions)
+    if avoid:
+        material = f"{material}\n\n{avoid}"
     system = SYSTEM_PROMPT.format(num=num_questions)
-    # A quiz is longer than a chat answer: leave room for every question and explanation.
-    max_tokens = max(config.LLM_MAX_TOKENS, num_questions * config.QUIZ_TOKENS_PER_QUESTION)
+    # Room for every question and explanation, plus the thinking before it.
+    max_tokens = num_questions * config.QUIZ_TOKENS_PER_QUESTION + config.QUIZ_THINKING_TOKENS
     messages = [{"role": "user", "content": material}]
 
     reply = llm(system, messages, max_tokens=max_tokens, model=model)
@@ -104,7 +134,13 @@ def generate_quiz(
     result = []
     for item in questions:
         passage = passages[item["source"] - 1]
-        citation = Citation(item["source"], passage["file_name"], passage["page_number"], passage["text"])
+        # Highlight the AI's quote if it is really in the passage, else the lines closest to the answer.
+        quote = item.get("quote") if isinstance(item.get("quote"), str) else ""
+        claim = f'{item["question"]} {item["options"][item["correct_index"]]}. {item["explanation"]}'
+        highlight = quoted_highlight(passage["text"], [quote], skip) or pick_highlight(
+            passage["text"], [quote, claim], skip
+        )
+        citation = Citation(item["source"], passage["file_name"], passage["page_number"], passage["text"], highlight)
         result.append(
             QuizQuestion(item["question"], item["options"], item["correct_index"], item["explanation"], citation)
         )

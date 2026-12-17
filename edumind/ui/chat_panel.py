@@ -2,16 +2,16 @@
 
 import streamlit as st
 
-from edumind.db.chats import add_message, list_messages
+from edumind.db.chats import add_message, clear_messages, list_messages
 from edumind.db.sources import count_ready_sources
 from edumind.errors import EduMindError
 from edumind.rag import answerer
 from edumind.ui import session, style
-from edumind.ui.components import render_answer
+from edumind.ui.components import render_answer, render_clear_button
 
 
 AVATARS = {"user": ":material/person:", "assistant": str(style.FAVICON)}
-HISTORY_HEIGHT = 420  # pixels; leaves room for the question box inside the panel
+HISTORY_HEIGHT = 376  # pixels; leaves room for the Clear chat button and the question box
 
 
 def _render_message(message: dict) -> None:
@@ -26,14 +26,17 @@ def _render_message(message: dict) -> None:
                 render_answer(message["content"], message["citations"], key=f"message_{message['id']}", found=found)
 
 
-def _ask(user: dict, notebook_id: int, question: str) -> None:
-    """Save the question, get the answer, save it and show the updated chat."""
+def _ask(user: dict, notebook_id: int, question: str, history: list[dict]) -> None:
+    """Save the question, get the answer (the AI sees the chat so far), save it and show the updated chat."""
     message_id = add_message(user["id"], notebook_id, "user", question)
     with st.container(key=f"bubble_user_{message_id}"), st.chat_message("user", avatar=AVATARS["user"]):
         st.markdown(question)
     with st.spinner("Searching your sources…"):
         answer = answerer.answer_question(
-            user["id"], notebook_id, question, source_ids=session.get_selected_source_ids(notebook_id)
+            user["id"], notebook_id, question,
+            source_ids=session.get_selected_source_ids(notebook_id),
+            history=history,
+            model=session.ai_model_id(),
         )
     add_message(user["id"], notebook_id, "assistant", answer.text, answer.citations)
     st.rerun()
@@ -46,6 +49,13 @@ def render_chat_panel(user: dict, notebook_id: int) -> None:
         st.info("Upload a PDF to start asking questions.")
 
     messages = list_messages(user["id"], notebook_id)
+    if messages:
+        render_clear_button(
+            "Clear chat",
+            "Clear all messages in this notebook? This can't be undone.",
+            f"chat_{notebook_id}",
+            lambda: clear_messages(user["id"], notebook_id),
+        )
     history = st.container(height=HISTORY_HEIGHT, border=False, key="chat_history", autoscroll=True)
     with history:
         if not messages:
@@ -62,6 +72,6 @@ def render_chat_panel(user: dict, notebook_id: int) -> None:
     if question:
         with history:
             try:
-                _ask(user, notebook_id, question)
+                _ask(user, notebook_id, question, messages)
             except EduMindError as error:
                 st.error(error.user_message)

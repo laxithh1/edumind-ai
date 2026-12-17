@@ -97,3 +97,41 @@ def test_live_answer(owner: tuple[int, int]) -> None:
     answer = answer_question(*owner, PK_QUESTION)
     assert answer.found is True
     assert 5 in [citation.page_number for citation in answer.citations]
+
+
+def test_follow_up_sees_chat_so_far(owner: tuple[int, int]) -> None:
+    """The AI gets the earlier question and answer, old [n] numbers removed, then the new question."""
+    fake = FakeLLM("It can never be NULL [1].")
+    history = [
+        {"role": "user", "content": PK_QUESTION},
+        {"role": "assistant", "content": "A primary key uniquely identifies each row [1]."},
+    ]
+    answer_question(*owner, "Can it be empty?", history=history, llm=fake)
+    assert fake.calls[0]["messages"] == [
+        {"role": "user", "content": PK_QUESTION},
+        {"role": "assistant", "content": "A primary key uniquely identifies each row ."},
+        {"role": "user", "content": "Can it be empty?"},
+    ]
+
+
+def test_memory_keeps_only_recent_messages(owner: tuple[int, int]) -> None:
+    """Only the last CHAT_MEMORY_MESSAGES messages are sent, and the list starts with a question."""
+    from edumind import config
+
+    fake = FakeLLM("Answer [1].")
+    history = []
+    for n in range(10):
+        history += [{"role": "user", "content": f"q{n}"}, {"role": "assistant", "content": f"a{n}"}]
+    answer_question(*owner, PK_QUESTION, history=history, llm=fake)
+    messages = fake.calls[0]["messages"]
+    assert len(messages) == config.CHAT_MEMORY_MESSAGES + 1
+    assert messages[0] == {"role": "user", "content": "q7"}
+    assert messages[-1] == {"role": "user", "content": PK_QUESTION}
+
+
+def test_follow_up_finds_pages_of_earlier_question(owner: tuple[int, int]) -> None:
+    """A vague follow-up still gets the primary key page as a passage, thanks to the earlier question."""
+    fake = FakeLLM("Answer [1].")
+    history = [{"role": "user", "content": PK_QUESTION}, {"role": "assistant", "content": "It is the primary key."}]
+    answer_question(*owner, "Can you explain that again?", history=history, llm=fake)
+    assert "(sample.pdf, p. 5)" in fake.calls[0]["system"]

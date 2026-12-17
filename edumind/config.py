@@ -53,6 +53,25 @@ CHUNK_SIZE = 800  # characters
 CHUNK_OVERLAP = 150  # characters
 TOP_K = 5
 MIN_SCORE = 0.30
+
+# Typos: unknown words in a question are matched to the closest word of the course files.
+SPELL_MIN_WORD = 3  # shorter words are left alone
+SPELL_CUTOFF = 0.8  # how similar (0-1) a course word must be to replace the typed word
+
+# Highlighting in the PDF viewer: only the passage lines that best match what the AI wrote.
+HIGHLIGHT_MAX_LINES = 3  # at most this many lines picked by meaning per citation
+HIGHLIGHT_MAX_QUOTES = 8  # the AI's own quotes are checked word for word, so a whole list may be marked
+HIGHLIGHT_MARGIN = 0.08  # other lines are kept only if they score within this of the best line
+HIGHLIGHT_MIN_CHARS = 12  # shorter lines (page numbers, lone words) are never highlighted
+HIGHLIGHT_MIN_SCORE = 0.40  # a line must match at least this well; footers and titles score lower
+# A line found on this share of a file's pages (and on at least REPEATED_MIN_PAGES pages) is a footer or
+# a repeated section title, and is never highlighted.
+REPEATED_LINE_SHARE = 0.3
+REPEATED_MIN_PAGES = 3
+# Chat memory: the AI sees the last few messages of the notebook's chat, so follow-up questions
+# ("explain that more simply", "and the second one?") make sense. Older answers are cut to keep requests small.
+CHAT_MEMORY_MESSAGES = 6  # 3 questions and their answers
+CHAT_MEMORY_ANSWER_CHARS = 1500
 # The chat also sees a course outline (the first line of each page) so it can answer broad
 # questions like "what will the exam focus on?". These limits keep that outline small.
 OUTLINE_LINE_CHARS = 100
@@ -76,6 +95,14 @@ def llm_model() -> str:
     return os.getenv("EDUMIND_MODEL", "deepseek-flash")
 
 
+# Models the student can pick for a notebook (chat, summaries and quizzes):
+# the name they see -> the DeepSeek model it calls.
+AI_MODELS = {
+    "EduMind Flash": "deepseek-flash",
+    "EduMind Pro": "deepseek-v4-pro",
+}
+DEFAULT_AI_MODEL = "EduMind Flash"
+
 LLM_MAX_TOKENS = 1500
 # How hard the model thinks before answering: "low" | "medium" | "high". Thinking uses output
 # tokens, so a low effort keeps answers fast, cheap and inside LLM_MAX_TOKENS.
@@ -84,7 +111,17 @@ SUMMARY_DIRECT_LIMIT_CHARS = 120_000
 QUIZ_SIZES = (5, 10, 15)
 QUIZ_MAX_CHUNKS = 30
 QUIZ_TOKENS_PER_QUESTION = 250
-SUMMARY_MAX_TOKENS = 3000
+QUIZ_AVOID_RECENT = 40  # the notebook's latest questions the AI is asked not to repeat
+# Quizzes keep the model's thinking on (the right answer must really be right). Thinking uses
+# output tokens too: EduMind Pro thinks for up to about 8000 tokens on a 10-question quiz.
+QUIZ_THINKING_TOKENS = 12000
+# Summaries come as a PDF. Short = quick review before an exam, detailed = learning the topic.
+SUMMARY_WORDS = {"short": (250, 450), "detailed": (1300, 2000)}  # what the AI is asked to write
+SUMMARY_PAGES = {"short": (1, 2), "detailed": (3, 5)}  # PDF pages; a longer PDF is shortened once
+# Summaries are written with thinking off: thinking sometimes used the whole limit and cut the
+# summary short. Without it all these tokens go to the text (a 2000-word summary is about 3000).
+SUMMARY_MAX_TOKENS = {"short": 4000, "detailed": 8000}
+SUMMARY_PDF_PAPER = "a4"
 
 # USD per million tokens (cache-miss input), DeepSeek peak prices as of Dec 2026.
 # Off-peak hours cost half. Check https://api-docs.deepseek.com/quick_start/pricing

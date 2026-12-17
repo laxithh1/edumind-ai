@@ -16,10 +16,11 @@ class FakeLLM:
         messages: list[dict],
         max_tokens: int | None = None,
         model: str | None = None,
+        think: bool = True,
     ) -> LLMResponse:
         """Record the call and return the next scripted reply."""
         self.calls.append(
-            {"system": system, "messages": messages, "max_tokens": max_tokens, "model": model}
+            {"system": system, "messages": messages, "max_tokens": max_tokens, "model": model, "think": think}
         )
         index = min(len(self.calls) - 1, len(self.responses) - 1)
         return LLMResponse(

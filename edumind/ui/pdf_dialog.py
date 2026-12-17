@@ -27,17 +27,21 @@ def _render_viewer(user: dict, notebook_id: int, citation: Citation) -> None:
         session.set_ui_value(PAGE_KEY, current + 1)
         st.rerun(scope="fragment")
 
-    picture = pdf_viewer.render_page(path, current, citation.text if on_cited_page else None)
+    # Only the lines that back up the answer are highlighted (older citations: the whole passage).
+    passage = citation.text if on_cited_page else None
+    picture = pdf_viewer.render_page(path, current, passage, citation.highlight)
     st.image(picture, width="stretch", alt=f"Page {current} of {citation.file_name}")
 
-    if on_cited_page:
-        st.caption(":orange[:material/ink_highlighter:] The highlighted text is the passage this answer used.")
+    if on_cited_page and citation.highlight == "":
+        st.caption(":material/image: Nothing is highlighted: the part this answer used may be a picture or diagram on this page.")
+    elif on_cited_page:
+        st.caption(":orange[:material/ink_highlighter:] The highlighted text is the part of the page this answer used.")
     elif st.button(f"Back to the cited page ({citation.page_number})", icon=":material/undo:"):
         session.set_ui_value(PAGE_KEY, citation.page_number)
         st.rerun(scope="fragment")
     st.download_button(
         "Download this PDF with the highlight",
-        pdf_viewer.highlighted_pdf(path, citation.page_number, citation.text),
+        pdf_viewer.highlighted_pdf(path, citation.page_number, citation.text, citation.highlight),
         file_name=f"highlighted_{citation.file_name}",
         mime="application/pdf",
         icon=":material/download:",

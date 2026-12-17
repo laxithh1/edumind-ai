@@ -33,12 +33,35 @@ def _sent_text(fake: FakeLLM, call: int = 0) -> str:
 
 
 def test_short_summary_one_call(library: dict) -> None:
-    """A short summary makes 1 call that has the page label and the length rule."""
+    """A short summary makes 1 call that has the page label and the short rules (1-2 pages, one line each)."""
     fake = FakeLLM("Summary")
     summarize(library["user_id"], library["notebook_id"], [library["ids"]["sample.pdf"]], "short", llm=fake)
     assert len(fake.calls) == 1
-    assert "(sample.pdf, p. 5)" in _sent_text(fake)
-    assert "150 to 250 words" in _sent_text(fake)
+    sent = _sent_text(fake)
+    assert "(sample.pdf, p. 5)" in sent
+    assert "250 to 450 words" in sent
+    assert "1-2 pages" in sent
+    assert "quick review just before an exam" in sent
+    assert "Each bullet is ONE short line" in sent
+    assert "No explanations, no examples" in sent
+    assert fake.calls[0]["max_tokens"] == 4000
+    assert fake.calls[0]["think"] is False
+
+
+def test_detailed_summary_rules(library: dict) -> None:
+    """A detailed summary asks for 3-5 pages with explanations, definitions, examples and key terms."""
+    fake = FakeLLM("Summary")
+    summarize(library["user_id"], library["notebook_id"], None, "detailed", llm=fake)
+    sent = _sent_text(fake)
+    assert "1300 to 2000 words" in sent
+    assert "3-5 pages" in sent
+    assert "learning the topic properly" in sent
+    assert "**Definition:**" in sent
+    assert "**Example:**" in sent
+    assert "## Key terms" in sent
+    assert "ONE short line" not in sent
+    assert fake.calls[0]["max_tokens"] == 8000
+    assert fake.calls[0]["think"] is False
 
 
 def test_citation_found_in_output(library: dict) -> None:
@@ -56,6 +79,38 @@ def test_long_material_is_split_and_combined(library: dict, monkeypatch: pytest.
     summarize(library["user_id"], library["notebook_id"], None, "short", llm=fake)
     assert len(fake.calls) > 2
     assert fake.calls[-1]["messages"][0]["content"].startswith("Combine")
+
+
+def _bullets(count: int) -> str:
+    """A summary with count one-line bullets under one headline."""
+    return "# Keys\n## Primary keys\n" + "\n".join(
+        f"- Point {i}: a primary key identifies each row (sample.pdf, p. 5)" for i in range(count)
+    )
+
+
+def test_too_long_summary_is_shortened_once(library: dict) -> None:
+    """A short summary whose PDF is over 2 pages is sent back once to be shortened; the shorter one is kept."""
+    fake = FakeLLM([_bullets(150), _bullets(20)])
+    answer = summarize(library["user_id"], library["notebook_id"], None, "short", llm=fake)
+    assert len(fake.calls) == 2
+    request = fake.calls[1]["messages"][0]["content"]
+    assert "must be at most 2 pages" in request
+    assert "Point 149" in request  # the long summary is sent to be shortened
+    assert answer.text == _bullets(20)
+
+
+def test_summary_within_limit_is_kept(library: dict) -> None:
+    """A short summary that fits in 2 pages is not shortened."""
+    fake = FakeLLM(_bullets(20))
+    summarize(library["user_id"], library["notebook_id"], None, "short", llm=fake)
+    assert len(fake.calls) == 1
+
+
+def test_detailed_allows_five_pages(library: dict) -> None:
+    """The same 150 bullets are too long for short but fine for detailed (3-5 pages)."""
+    fake = FakeLLM(_bullets(150))
+    summarize(library["user_id"], library["notebook_id"], None, "detailed", llm=fake)
+    assert len(fake.calls) == 1
 
 
 def test_invalid_length(library: dict) -> None:

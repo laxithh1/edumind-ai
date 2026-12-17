@@ -54,7 +54,7 @@ The work is split into **4 sprints of 2 weeks**. Each person has their own secti
 | T-37 | Evaluation question set: questions for **PDF B** (Week 4, searching) 🔶 Q18–Q34 drafted with AI, Hamza to check against the PDF | — |
 | T-29 | Summary screen ✅ done (MVP, built by Laith on dev) | Laith's T-25 and T-27, Tamer's T-26 |
 | T-32 | Choose which sources to use | Laith's T-21 |
-| T-33 | Clear chat history | Laith's T-31 |
+| T-33 | Clear chat history ✅ done (plus clear summaries and quizzes, built by Laith) | Laith's T-31 |
 
 ### Sprint 4 · Dec 7 – deadline
 

@@ -38,15 +38,27 @@ def _lines_to_highlight(passage: str) -> list[str]:
     return lines
 
 
-def _add_highlights(page: fitz.Page, passage: str) -> int:
-    """Highlight the passage on the page and return how many pieces of text were marked."""
+def _mark_lines(page: fitz.Page, lines: list[str]) -> int:
+    """Highlight each line where it is found on the page. Returns how many pieces of text were marked."""
     marked = 0
-    for line in _lines_to_highlight(passage):
+    for line in lines:
         quads = page.search_for(line, quads=True, flags=SEARCH_FLAGS)
         if quads:
             page.add_highlight_annot(quads)
             marked += len(quads)
     return marked
+
+
+def _add_highlights(page: fitz.Page, passage: str, picked: str | None = None) -> int:
+    """Highlight the picked lines. picked=None (older citations) or picked lines missing from the page
+    highlight the whole passage; picked="" means no line matched, so nothing is highlighted."""
+    if picked == "":
+        return 0
+    if picked:
+        marked = _mark_lines(page, [line.strip() for line in picked.splitlines() if line.strip()])
+        if marked:
+            return marked
+    return _mark_lines(page, _lines_to_highlight(passage))
 
 
 def _open_pdf(path: Path) -> fitz.Document:
@@ -63,22 +75,25 @@ def page_count(path: Path) -> int:
         return doc.page_count
 
 
-def render_page(path: Path, page_number: int, passage: str | None = None) -> bytes:
-    """One page as a PNG picture. If passage is given, it is highlighted. page_number starts at 1."""
+def render_page(path: Path, page_number: int, passage: str | None = None, picked: str | None = None) -> bytes:
+    """One page as a PNG picture. If passage is given, it is highlighted (only the picked lines, if any).
+
+    page_number starts at 1.
+    """
     with _open_pdf(path) as doc:
         if not 1 <= page_number <= doc.page_count:
             raise EduMindError(f"This PDF has no page {page_number}.", "pdf_viewer")
         page = doc[page_number - 1]
         if passage:
-            _add_highlights(page, passage)
+            _add_highlights(page, passage, picked)
         matrix = fitz.Matrix(config.PDF_VIEW_ZOOM, config.PDF_VIEW_ZOOM)
         return page.get_pixmap(matrix=matrix, annots=True).tobytes("png")
 
 
-def highlighted_pdf(path: Path, page_number: int, passage: str) -> bytes:
+def highlighted_pdf(path: Path, page_number: int, passage: str, picked: str | None = None) -> bytes:
     """The whole PDF as a file, with the passage highlighted on its page."""
     with _open_pdf(path) as doc:
         if not 1 <= page_number <= doc.page_count:
             raise EduMindError(f"This PDF has no page {page_number}.", "pdf_viewer")
-        _add_highlights(doc[page_number - 1], passage)
+        _add_highlights(doc[page_number - 1], passage, picked)
         return doc.tobytes()

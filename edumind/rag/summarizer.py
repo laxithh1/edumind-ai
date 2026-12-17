@@ -9,16 +9,41 @@ from edumind.db.notebooks import get_notebook
 from edumind.db.sources import list_sources
 from edumind.errors import EduMindError
 from edumind.models import Answer, Citation, LLMResponse
+from edumind.rag import study_pdf
+from edumind.rag.highlighter import claim_sentences, pick_highlight, repeated_lines
 from edumind.rag.llm import ask_llm
 
-SYSTEM_PROMPT = """You are EduMind, a study assistant. Summarize the course material for a student preparing for
-an exam. Use ONLY the material given. Format: Markdown with a short title, then sections with
-## headings and bullet points of key ideas, definitions and facts. End each bullet with where it
-came from, written exactly like (Lecture3.pdf, p. 12). Length: {length_rule}. Write in the same
-language as the material."""
+SYSTEM_PROMPT = """You are EduMind, a study assistant. Write a study summary of the course material below.
+Use ONLY the material given: never add facts that are not in it. Write in the same language as the material.
 
-LENGTH_RULES = {"short": "about 150 to 250 words", "detailed": "about 500 to 900 words"}
+{style}
+
+Markdown rules (the summary is turned into a PDF):
+- Start with one line "# <topic of the material>".
+- One "## <headline>" per main topic, in the order the material teaches them.
+- Bullets start with "- ". Use **bold** only for key terms.
+- No tables, no images, no code blocks, no horizontal lines.
+- End each bullet or paragraph with where it came from, written exactly like (Lecture3.pdf, p. 12).
+
+Length: {min_words} to {max_words} words, so the PDF is {pages} pages long."""
+
+STYLES = {
+    "short": """This is a SHORT summary for a quick review just before an exam.
+- Under each headline, list only the main points as bullets.
+- Each bullet is ONE short line: just the point, like a note on a flashcard.
+- No explanations, no examples, no paragraphs, no introduction and no conclusion.""",
+    "detailed": """This is a DETAILED summary for learning the topic properly.
+- Under each headline, explain the topic in one or two short paragraphs, as a good teacher would.
+- Give each important idea a line starting with "**Definition:**", in your own clear words.
+- Add at least one line starting with "**Example:**" per headline, taken from the material when it has one.
+- Finish with a "## Key terms" section: one bullet per term, written as "- **term**: one-line meaning (file, p. N)".""",
+}
 COMBINE_PREFIX = "Combine these partial summaries into one summary. Keep every citation exactly as written."
+SHORTEN_PROMPT = """This summary makes a {pages}-page PDF, but it must be at most {max_pages} pages.
+Rewrite it about {percent}% shorter: keep the same structure, the most important points and the
+citations exactly as written, and follow all the rules above. Reply with only the new summary.
+
+{summary}"""
 CITATION_PATTERN = re.compile(r"\(([^()\n]+?\.pdf), p\. (\d+)\)")
 
 
@@ -63,17 +88,26 @@ def _split_into_parts(blocks: list[str], limit: int) -> list[str]:
 
 
 def _build_citations(text: str, chunks: list[dict]) -> list[Citation]:
-    """Unique citations in order of appearance, each with the first chunk text of its page."""
+    """Unique citations in order of appearance, each with the first chunk text of its page.
+
+    The highlight is picked from the whole page, matched against the bullets that cite it.
+    """
     page_text: dict[tuple[str, int], str] = {}
+    whole_page: dict[tuple[str, int], list[str]] = {}
     for chunk in chunks:
-        page_text.setdefault((chunk["file_name"], chunk["page_number"]), chunk["text"])
+        key = (chunk["file_name"], chunk["page_number"])
+        page_text.setdefault(key, chunk["text"])
+        whole_page.setdefault(key, []).append(chunk["text"])
+    skip = repeated_lines(chunks)
     citations: list[Citation] = []
     seen: set[tuple[str, int]] = set()
     for match in CITATION_PATTERN.finditer(text):
         key = (match.group(1), int(match.group(2)))
         if key not in seen:
             seen.add(key)
-            citations.append(Citation(len(citations) + 1, key[0], key[1], page_text.get(key, "")))
+            claims = claim_sentences(text, match.group(0))
+            highlight = pick_highlight("\n".join(whole_page.get(key, [])), claims, skip)
+            citations.append(Citation(len(citations) + 1, key[0], key[1], page_text.get(key, ""), highlight))
     return citations
 
 
@@ -85,19 +119,27 @@ def summarize(
     llm: Callable[..., LLMResponse] = ask_llm,
     model: str | None = None,
 ) -> Answer:
-    """Summarize the chosen ready sources. Long material is summarized in parts, then combined."""
-    if length not in LENGTH_RULES:
+    """Summarize the chosen ready sources as "short" (exam review) or "detailed" (learning) Markdown.
+
+    Long material is summarized in parts, then combined. A summary whose PDF has too many pages is
+    shortened once."""
+    if length not in STYLES:
         raise EduMindError("Choose a short or detailed summary.", "summarizer")
     ready = ready_source_ids(user_id, notebook_id, source_ids, "summarizer")
     chunks = get_chunks_for_sources(ready)
     blocks = _page_blocks(chunks)
     material = "\n\n".join(blocks)
-    system = SYSTEM_PROMPT.format(length_rule=LENGTH_RULES[length])
+    min_words, max_words = config.SUMMARY_WORDS[length]
+    min_pages, max_pages = config.SUMMARY_PAGES[length]
+    system = SYSTEM_PROMPT.format(
+        style=STYLES[length], min_words=min_words, max_words=max_words, pages=f"{min_pages}-{max_pages}"
+    )
+    max_tokens = config.SUMMARY_MAX_TOKENS[length]
     limit = config.SUMMARY_DIRECT_LIMIT_CHARS
 
     def call(content: str) -> LLMResponse:
-        """One AI call with the summary rules."""
-        return llm(system, [{"role": "user", "content": content}], max_tokens=config.SUMMARY_MAX_TOKENS, model=model)
+        """One AI call with the summary rules. Thinking is off so the whole limit goes to the text."""
+        return llm(system, [{"role": "user", "content": content}], max_tokens=max_tokens, model=model, think=False)
 
     if len(material) <= limit:
         replies = [call(material)]
@@ -106,6 +148,13 @@ def summarize(
         parts = _split_into_parts(blocks, limit)
         replies = [call(f"This is part {i} of {len(parts)}.\n\n{part}") for i, part in enumerate(parts, start=1)]
         replies.append(call(COMBINE_PREFIX + "\n\n" + "\n\n".join(reply.text for reply in replies)))
+        text = replies[-1].text
+
+    # The AI often writes more than asked, so measure the real PDF and shorten it once if needed.
+    pages = study_pdf.page_count(study_pdf.build_summary_pdf(text, length, "Summary", ""))
+    if pages > max_pages:
+        percent = round(100 * (pages - max_pages + 0.5) / pages)
+        replies.append(call(SHORTEN_PROMPT.format(pages=pages, max_pages=max_pages, percent=percent, summary=text)))
         text = replies[-1].text
 
     return Answer(

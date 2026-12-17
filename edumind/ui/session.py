@@ -4,6 +4,8 @@ from typing import Any
 
 import streamlit as st
 
+from edumind import config
+
 PREFIX = "edumind_"
 USER_KEY = PREFIX + "user"
 NOTEBOOK_KEY = PREFIX + "open_notebook"
@@ -74,6 +76,25 @@ def set_ui_value(key: str, value: Any) -> None:
 def clear_ui_value(key: str) -> None:
     """Remove a small piece of screen state."""
     st.session_state.pop(PREFIX + "ui_" + key, None)
+
+
+AI_MODEL_KEY = PREFIX + "ai_model"
+
+
+def get_ai_model() -> str:
+    """The model name the student picked, such as "EduMind Pro". Used by chat, summaries and quizzes."""
+    name = st.session_state.get(AI_MODEL_KEY)
+    return name if name in config.AI_MODELS else config.DEFAULT_AI_MODEL
+
+
+def set_ai_model(name: str) -> None:
+    """Remember the student's model. Unknown names fall back to the default."""
+    st.session_state[AI_MODEL_KEY] = name if name in config.AI_MODELS else config.DEFAULT_AI_MODEL
+
+
+def ai_model_id() -> str:
+    """The DeepSeek model behind the picked name, such as "deepseek-v4-pro"."""
+    return config.AI_MODELS[get_ai_model()]
 
 
 PAGE_KEY = PREFIX + "page"

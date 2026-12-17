@@ -20,10 +20,18 @@ def ask_llm(
     messages: list[dict],
     max_tokens: int | None = None,
     model: str | None = None,
+    think: bool = True,
 ) -> LLMResponse:
-    """Send one request to DeepSeek and return its text and token counts."""
+    """Send one request to DeepSeek and return its text and token counts.
+
+    think=False turns the model's thinking off: faster, and all of max_tokens goes to the answer.
+    """
     model = model or config.llm_model()
     max_tokens = max_tokens or config.LLM_MAX_TOKENS
+    if think:
+        options = {"output_config": {"effort": config.LLM_EFFORT}}
+    else:
+        options = {"thinking": {"type": "disabled"}}
     client = _get_client()
     try:
         response = client.messages.create(
@@ -31,7 +39,7 @@ def ask_llm(
             max_tokens=max_tokens,
             system=system,
             messages=messages,
-            output_config={"effort": config.LLM_EFFORT},
+            **options,
         )
     except (anthropic.AuthenticationError, anthropic.PermissionDeniedError) as exc:
         raise EduMindError(
@@ -54,6 +62,8 @@ def ask_llm(
     text = "".join(block.text for block in response.content if block.type == "text").strip()
     if not text:
         raise EduMindError("The AI returned an empty answer. Try again.", "llm")
+    if response.stop_reason == "max_tokens":
+        log_info("llm", f"model={model} stopped at the {max_tokens}-token limit; the answer may be cut off")
 
     # DeepSeek leaves cached tokens out of input_tokens, so add them back for the true total.
     cached_tokens = getattr(response.usage, "cache_read_input_tokens", None) or 0
