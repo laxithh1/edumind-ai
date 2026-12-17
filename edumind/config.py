@@ -59,6 +59,10 @@ HIGHLIGHT_MAX_LINES = 3  # at most this many lines (or joined sentences) per cit
 HIGHLIGHT_MARGIN = 0.08  # other lines are kept only if they score within this of the best line
 HIGHLIGHT_MIN_CHARS = 12  # shorter lines (page numbers, lone words) are never highlighted
 HIGHLIGHT_MIN_SCORE = 0.40  # a line must match at least this well; footers and titles score lower
+# A line found on this share of a file's pages (and on at least REPEATED_MIN_PAGES pages) is a footer or
+# a repeated section title, and is never highlighted.
+REPEATED_LINE_SHARE = 0.3
+REPEATED_MIN_PAGES = 3
 # Chat memory: the AI sees the last few messages of the notebook's chat, so follow-up questions
 # ("explain that more simply", "and the second one?") make sense. Older answers are cut to keep requests small.
 CHAT_MEMORY_MESSAGES = 6  # 3 questions and their answers

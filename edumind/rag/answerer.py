@@ -6,7 +6,7 @@ from typing import Callable
 from edumind import config
 from edumind.db.chunks import get_chunks_for_sources
 from edumind.models import Answer, Citation, LLMResponse, RetrievedChunk
-from edumind.rag.highlighter import claim_sentences, pick_highlight, quoted_highlight
+from edumind.rag.highlighter import claim_sentences, pick_highlight, quoted_highlight, repeated_lines
 from edumind.rag.llm import ask_llm
 from edumind.rag.retriever import retrieve
 from edumind.rag.summarizer import ready_source_ids
@@ -24,7 +24,7 @@ How to answer:
    example what the exam might focus on, which topics matter most, how to study, or where to start), give a
    genuinely helpful answer based on the outline and passages. Be honest that it is your judgement: you cannot
    know what the exam will contain, so never promise it, and suggest confirming with the instructor when it
-   matters. Cite a passage only where you state a specific fact from it.
+   matters. These answers are a normal chat reply: no citations.
 3. You may use general knowledge to explain an idea more simply or give an extra example, but say clearly when
    something goes beyond the files. Never invent facts about this specific course, such as dates, grading,
    or what the instructor said.
@@ -39,14 +39,16 @@ How to answer:
 8. When your files do not contain the answer, so your main answer comes from general knowledge or you are
    turning down an off-topic question, put the tag {not_in_files} alone on the first line. The student never
    sees it. Do not add it when the files answer the question, or for judgement questions about the course.
-9. Cite only when it helps the student check a fact. Do not cite opinions, advice, encouragement, study
-   tips, greetings, small talk or general remarks: for example "Is this course easy?", "How should I
-   study?" or "Thanks!" get a natural answer with no citations, unless you quote a specific fact from the
-   files. Never put a citation on every sentence by habit.
+9. Cite only when you answer a question about the subject itself with facts taught in the slides: what
+   something is, how it works, a definition, a formula, a complexity, a step, an example. Questions about
+   the course in general get a natural chat reply with NO citations and no quote lines, even when you
+   mention its topics: for example "What can you tell me about the course?", "What is this course
+   about?", "Is it easy?", "How should I study?", "What will the exam focus on?", "Thanks!". Never put
+   a citation on every sentence by habit.
 10. For every passage number you cited, add a line at the very end of your reply: {quote_tag} n] followed by
-    the exact words from passage n that back up what you said, copied word for word (the shortest part
-    that does, at most two lines; never the slide title or the page footer). Add one such line per
-    supporting part, at most two per passage. The student never sees these lines.
+    the exact words from passage n that back up what you said, copied word for word on that one line (the
+    shortest part that does; never the slide title or the page footer). Add one such line per supporting
+    part, at most two per passage. The student never sees these lines.
 
 Course outline (file, page: first lines of the page):
 {outline}
@@ -61,7 +63,8 @@ NOT_IN_FILES_TAG = "[NOT_IN_FILES]"
 CITATION_PATTERN = re.compile(r"\[(\d+)\]")
 # Hidden lines at the end of a reply, "[QUOTE 2] exact words", say which words of passage 2 to highlight.
 QUOTE_TAG = "[QUOTE"
-QUOTE_PATTERN = re.compile(r"^\s*\[QUOTE\s+(\d+)\]\s*(.+?)\s*$", re.MULTILINE)
+QUOTE_PATTERN = re.compile(r"^\s*\[QUOTE\s+(\d+)\]\s*(.*?)\s*$")
+QUOTE_START = re.compile(r"^\s*\[QUOTE\s+\d+\]", re.MULTILINE)
 
 
 def _course_outline(chunks: list[dict]) -> str:
@@ -93,19 +96,36 @@ def _sources_text(chunks: list[RetrievedChunk]) -> str:
 
 
 def _split_quotes(text: str) -> tuple[str, dict[int, list[str]]]:
-    """Take the hidden [QUOTE n] lines out of the reply. Returns the clean text and the quotes per passage."""
+    """Take the hidden quote block off the end of the reply. Returns the clean text and the quotes per passage.
+
+    Everything from the first [QUOTE n] line on is hidden. A quote may go on over more lines or use " / "
+    between slide lines; each line or part becomes its own quote.
+    """
+    start = QUOTE_START.search(text)
+    if not start:
+        return text.strip(), {}
     quotes: dict[int, list[str]] = {}
-    for match in QUOTE_PATTERN.finditer(text):
-        quotes.setdefault(int(match.group(1)), []).append(match.group(2))
-    return QUOTE_PATTERN.sub("", text).strip(), quotes
+    number = None
+    for line in text[start.start():].splitlines():
+        match = QUOTE_PATTERN.match(line)
+        if match:
+            number, line = int(match.group(1)), match.group(2)
+        if number is not None:
+            parts = [part.strip() for part in line.split(" / ") if part.strip()]
+            quotes.setdefault(number, []).extend(parts)
+    return text[: start.start()].strip(), quotes
 
 
 def _extract_citations(
-    text: str, chunks: list[RetrievedChunk], quotes: dict[int, list[str]] | None = None
+    text: str,
+    chunks: list[RetrievedChunk],
+    quotes: dict[int, list[str]] | None = None,
+    skip: set[str] | None = None,
 ) -> tuple[str, list[Citation]]:
     """Build citations from every valid [n] and remove any out-of-range [n] from the text.
 
     Each citation's highlight is the AI's quote when it is really in the passage, else the closest lines.
+    Lines in skip (footers, repeated titles) are never highlighted.
     """
     citations: dict[int, Citation] = {}
 
@@ -122,7 +142,9 @@ def _extract_citations(
     for citation in citations.values():
         said = (quotes or {}).get(citation.number, [])
         claims = claim_sentences(cleaned, f"[{citation.number}]")
-        citation.highlight = quoted_highlight(citation.text, said) or pick_highlight(citation.text, said + claims)
+        citation.highlight = quoted_highlight(citation.text, said, skip) or pick_highlight(
+            citation.text, said + claims, skip
+        )
     return cleaned, list(citations.values())
 
 
@@ -184,7 +206,8 @@ def answer_question(
     # Weak matches only add noise and wrong citations, so they are left out of the passages.
     passages = [chunk for chunk in chunks if chunk.score >= config.MIN_SCORE]
     ready_ids = ready_source_ids(user_id, notebook_id, source_ids, "answerer")
-    outline = _course_outline(get_chunks_for_sources(ready_ids))
+    all_chunks = get_chunks_for_sources(ready_ids)
+    outline = _course_outline(all_chunks)
 
     system = SYSTEM_PROMPT.format(
         outline=outline, sources=_sources_text(passages), not_in_files=NOT_IN_FILES_TAG, quote_tag=QUOTE_TAG
@@ -192,5 +215,5 @@ def answer_question(
     reply = llm(system, _memory_messages(history, question), model=model)
     found = NOT_IN_FILES_TAG not in reply.text
     text, quotes = _split_quotes(reply.text.replace(NOT_IN_FILES_TAG, ""))
-    text, citations = _extract_citations(text, passages, quotes)
+    text, citations = _extract_citations(text, passages, quotes, repeated_lines(all_chunks))
     return Answer(text, citations, found, reply.input_tokens, reply.output_tokens)

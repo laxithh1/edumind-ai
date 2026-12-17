@@ -10,7 +10,7 @@ from edumind.db.notebooks import create_notebook
 from edumind.db.users import create_user
 from edumind.models import Citation, RetrievedChunk
 from edumind.rag import answerer, indexer, pdf_viewer
-from edumind.rag.highlighter import claim_sentences, passage_units, pick_highlight, quoted_highlight
+from edumind.rag.highlighter import claim_sentences, passage_units, pick_highlight, quoted_highlight, repeated_lines
 from edumind.rag.quiz_generator import generate_quiz
 from tests.fakes import FakeLLM
 
@@ -147,7 +147,7 @@ def test_answer_without_citations_has_none(tmp_data: Path, fixtures_dir: Path) -
     fake = FakeLLM("It's a friendly course if you keep up with each chapter. Good luck!")
     answer = answerer.answer_question(user_id, notebook_id, "Is this course easy?", llm=fake)
     assert answer.citations == []
-    assert "Never put a citation on every sentence by habit." in fake.calls[0]["system"]
+    assert "Never put a citation on every sentence by habit." in " ".join(fake.calls[0]["system"].split())
     assert "[QUOTE n]" in fake.calls[0]["system"]
 
 
@@ -165,3 +165,35 @@ def test_quiz_quote_sets_the_highlight(tmp_data: Path, fixtures_dir: Path) -> No
     questions = generate_quiz(user_id, notebook_id, 5, llm=FakeLLM(json.dumps({"questions": items})))
     assert len(questions) == 5
     assert questions[0].citation.highlight == "A primary key uniquely identifies each row"
+
+
+def test_multi_line_quotes_are_all_hidden() -> None:
+    """A quote that goes on over more lines, or uses ' / ', is hidden completely and split into parts."""
+    reply = "BFS uses a queue [1].\n\n[QUOTE 1] Uses a queue.\nGood for shortest paths\n[QUOTE 2] Graph basics / Representing graphs"
+    text, quotes = answerer._split_quotes(reply)
+    assert text == "BFS uses a queue [1]."
+    assert quotes == {1: ["Uses a queue.", "Good for shortest paths"], 2: ["Graph basics", "Representing graphs"]}
+
+
+def test_footers_and_repeated_titles_are_found() -> None:
+    """A line on most pages of a file (footer, section title) is repeated; a line on one page is not."""
+    chunks = [
+        {"file_name": "a.pdf", "page_number": n, "text": f"DFS and BFS\nSlide {n} idea number {n}\nB. Sen (University)"}
+        for n in range(1, 11)
+    ]
+    chunks.append({"file_name": "b.pdf", "page_number": 1, "text": "B. Sen (University)"})
+    assert repeated_lines(chunks) == {"dfs and bfs", "b. sen (university)"}
+
+
+def test_footer_is_never_highlighted_even_when_quoted() -> None:
+    """Even if the AI quotes the footer, it is not highlighted; a real quote next to it still is."""
+    skip = {"b. sen (nisantasi university)"}
+    assert quoted_highlight(SLIDE, ["B. Sen (Nisantasi University)"], skip) == ""
+    assert quoted_highlight(SLIDE, ["B. Sen (Nisantasi University)", "Uses a queue."], skip) == "Uses a queue."
+    assert pick_highlight(SLIDE, ["B. Sen works at Nisantasi University."], skip) != "B. Sen (Nisantasi University)"
+
+
+def test_course_questions_are_answered_without_citations_rule() -> None:
+    """The chat rules tell the AI not to cite general questions about the course."""
+    assert 'Questions about\n   the course in general get a natural chat reply with NO citations' in answerer.SYSTEM_PROMPT
+    assert '"What can you tell me about the course?"' in answerer.SYSTEM_PROMPT

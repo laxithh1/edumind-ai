@@ -8,7 +8,7 @@ from edumind import config
 from edumind.db.chunks import get_chunks_for_sources
 from edumind.errors import EduMindError
 from edumind.models import Citation, LLMResponse, QuizQuestion
-from edumind.rag.highlighter import pick_highlight, quoted_highlight
+from edumind.rag.highlighter import pick_highlight, quoted_highlight, repeated_lines
 from edumind.rag.llm import ask_llm
 from edumind.rag.summarizer import ready_source_ids
 
@@ -83,7 +83,9 @@ def generate_quiz(
     if num_questions not in config.QUIZ_SIZES:
         raise EduMindError("Choose 5, 10 or 15 questions.", "quiz")
     ready = ready_source_ids(user_id, notebook_id, source_ids, "quiz")
-    passages = _spread_evenly(get_chunks_for_sources(ready), config.QUIZ_MAX_CHUNKS)
+    all_chunks = get_chunks_for_sources(ready)
+    skip = repeated_lines(all_chunks)  # footers and repeated titles are never highlighted
+    passages = _spread_evenly(all_chunks, config.QUIZ_MAX_CHUNKS)
     material = "\n\n".join(
         f"[{n}] ({chunk['file_name']}, p. {chunk['page_number']})\n{chunk['text']}"
         for n, chunk in enumerate(passages, start=1)
@@ -111,7 +113,9 @@ def generate_quiz(
         # Highlight the AI's quote if it is really in the passage, else the lines closest to the answer.
         quote = item.get("quote") if isinstance(item.get("quote"), str) else ""
         claim = f'{item["question"]} {item["options"][item["correct_index"]]}. {item["explanation"]}'
-        highlight = quoted_highlight(passage["text"], [quote]) or pick_highlight(passage["text"], [quote, claim])
+        highlight = quoted_highlight(passage["text"], [quote], skip) or pick_highlight(
+            passage["text"], [quote, claim], skip
+        )
         citation = Citation(item["source"], passage["file_name"], passage["page_number"], passage["text"], highlight)
         result.append(
             QuizQuestion(item["question"], item["options"], item["correct_index"], item["explanation"], citation)

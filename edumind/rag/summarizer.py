@@ -10,7 +10,7 @@ from edumind.db.sources import list_sources
 from edumind.errors import EduMindError
 from edumind.models import Answer, Citation, LLMResponse
 from edumind.rag import study_pdf
-from edumind.rag.highlighter import claim_sentences, pick_highlight
+from edumind.rag.highlighter import claim_sentences, pick_highlight, repeated_lines
 from edumind.rag.llm import ask_llm
 
 SYSTEM_PROMPT = """You are EduMind, a study assistant. Write a study summary of the course material below.
@@ -98,6 +98,7 @@ def _build_citations(text: str, chunks: list[dict]) -> list[Citation]:
         key = (chunk["file_name"], chunk["page_number"])
         page_text.setdefault(key, chunk["text"])
         whole_page.setdefault(key, []).append(chunk["text"])
+    skip = repeated_lines(chunks)
     citations: list[Citation] = []
     seen: set[tuple[str, int]] = set()
     for match in CITATION_PATTERN.finditer(text):
@@ -105,7 +106,7 @@ def _build_citations(text: str, chunks: list[dict]) -> list[Citation]:
         if key not in seen:
             seen.add(key)
             claims = claim_sentences(text, match.group(0))
-            highlight = pick_highlight("\n".join(whole_page.get(key, [])), claims)
+            highlight = pick_highlight("\n".join(whole_page.get(key, [])), claims, skip)
             citations.append(Citation(len(citations) + 1, key[0], key[1], page_text.get(key, ""), highlight))
     return citations
 
