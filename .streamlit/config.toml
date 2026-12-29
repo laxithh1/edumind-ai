@@ -39,6 +39,31 @@ borderColor = "#3A3578"
 primaryColor = "#6E60FF"
 linkColor = "#A9A1FF"
 
+# Browsers set to light mode get the same dark colors: the design only works on dark.
+[theme.light]
+primaryColor = "#6E60FF"
+backgroundColor = "#07061A"
+secondaryBackgroundColor = "#15123A"
+textColor = "#F2F1FF"
+borderColor = "#2E2A63"
+linkColor = "#A9A1FF"
+blueColor = "#6AA3FF"
+violetColor = "#A9A1FF"
+orangeColor = "#FF9A5A"
+greenColor = "#3DDFB5"
+redColor = "#FF7A8F"
+dataframeBorderColor = "#2E2A63"
+dataframeHeaderBackgroundColor = "#1A1740"
+
+[theme.light.sidebar]
+backgroundColor = "#14113A"
+secondaryBackgroundColor = "#25205E"
+codeBackgroundColor = "#25205E"
+textColor = "#F2F1FF"
+borderColor = "#3A3578"
+primaryColor = "#6E60FF"
+linkColor = "#A9A1FF"
+
 [client]
 # The app has one look, so the top-right Streamlit menu is reduced to the minimum.
 toolbarMode = "minimal"
