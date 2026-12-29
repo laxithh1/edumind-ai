@@ -1,0 +1,245 @@
+﻿id,type,answerable,question,expected_answer,expected_file,expected_pages,found,answer,cited,citation_ok,honest,latency_s,input_tokens,output_tokens,cost_usd,correct,graded_by
+Q01,fact,True,"What does DFS stand for, and what data structure does it use?","Depth-First Search. It uses a stack, either an explicit one or the call stack through recursion.",Algoritma_Analizi_18_11_25.pdf,11,True,"DFS stands for **Depth-First Search**. It uses a **stack** — either explicitly or implicitly through recursion [4]. This matches the feature table, where DFS is listed with the data structure “Stack” [5].",Algoritma_Analizi_18_11_25.pdf p11; Algoritma_Analizi_18_11_25.pdf p20,True,,11.31,3119,213,0.004960559999999999,y,"AI draft (Claude), not yet checked by a person"
+Q02,fact,True,What data structure does BFS use?,A queue.,Algoritma_Analizi_18_11_25.pdf,15,True,"BFS uses a **queue** [2][5]. This matches its level-by-level exploration: it visits all neighbors at the current level before moving deeper, which a queue naturally supports.",Algoritma_Analizi_18_11_25.pdf p20; Algoritma_Analizi_18_11_25.pdf p15,True,,4.94,3080,151,0.004663560000000001,y,"AI draft (Claude), not yet checked by a person"
+Q03,fact,True,What is the space complexity of an adjacency matrix?,O(V²).,Algoritma_Analizi_18_11_25.pdf,9,True,"The space complexity of an adjacency matrix is **O(V²)**, where V is the number of vertices [3].",Algoritma_Analizi_18_11_25.pdf p9,True,,2.51,2983,81,0.00425832,y,"AI draft (Claude), not yet checked by a person"
+Q04,fact,True,What examples of graphs are given in the lecture?,"Social networks, maps and navigation (road maps), and communication networks.",Algoritma_Analizi_18_11_25.pdf,5 16,True,"In the lecture, the examples of graphs given are **social networks**, **maps and navigation**, and **communication networks** [4].",Algoritma_Analizi_18_11_25.pdf p5,True,,2.93,3036,80,0.0043243199999999996,y,"AI draft (Claude), not yet checked by a person"
+Q05,fact,True,What is the degree of a node?,The number of edges connected to that node.,Algoritma_Analizi_18_11_25.pdf,6,True,The degree of a node is the number of edges connected to that node [1].,Algoritma_Analizi_18_11_25.pdf p6,True,,2.28,3106,70,0.00437712,y,"AI draft (Claude), not yet checked by a person"
+Q06,fact,True,What is a cycle in a graph?,A path that starts and ends at the same node.,Algoritma_Analizi_18_11_25.pdf,6,True,A cycle is a path that starts and ends at the same node [2].,Algoritma_Analizi_18_11_25.pdf p6,True,,2.87,3102,85,0.00443124,y,"AI draft (Claude), not yet checked by a person"
+Q07,fact,True,"In the BFS example graph (A→B, A→C, B→D, C→E), in what order does BFS starting from A visit the nodes?","A, B, C, D, E.",Algoritma_Analizi_18_11_25.pdf,17,True,"In the BFS example, starting from A, the nodes are visited in the order:
+
+A → B → C → D → E
+
+This shows BFS expanding outward level by level, like circles [1].",Algoritma_Analizi_18_11_25.pdf p17,True,,3.59,3089,128,0.00458436,y,"AI draft (Claude), not yet checked by a person"
+Q08,explain,True,How does DFS explore a graph?,"It goes as deep as possible along one path, backtracks when it gets stuck, and continues until all nodes are visited, like exploring a maze by always going forward until stuck.",Algoritma_Analizi_18_11_25.pdf,11 12,True,"DFS explores a graph by going as deep as possible before backtracking [2]. It uses a stack, either explicitly or implicitly through recursion [2].
+
+The key ideas are:
+- Go deep
+- Backtrack
+- Continue until all nodes are visited [2]
+
+For example, if the graph has edges A→B→D and B→C, DFS starting from A visits: A → B → D → C. It works like exploring a maze by always going forward until stuck [1].
+
+Both DFS and BFS run in O(V + E) time on adjacency lists, but DFS is especially good for structure exploration [4].",Algoritma_Analizi_18_11_25.pdf p11; Algoritma_Analizi_18_11_25.pdf p12; Algoritma_Analizi_18_11_25.pdf p23,True,,8.5,3070,476,0.005937360000000001,y,"AI draft (Claude), not yet checked by a person"
+Q09,explain,True,What is the difference between an adjacency matrix and an adjacency list?,"An adjacency matrix is an NxN matrix with 1 where an edge exists and 0 where it does not; it gives fast lookups but uses more memory. An adjacency list stores, for each node, a list of its neighbors; it saves memory and is good for sparse graphs.",Algoritma_Analizi_18_11_25.pdf,7,False,"An adjacency matrix represents a graph as a 2D table where rows and columns are nodes, and a 1 means there is an edge. Your slides show this for A, B, C, where A–B and B–C are edges [5].
+
+An adjacency list, by contrast, stores for each node a list of its direct neighbors. That representation is not covered in the passages I have, so this part is from general knowledge.
+
+In short: matrix = table of 0s/1s; list = neighbor lists per node.",Algoritma_Analizi_18_11_25.pdf p8,,,24.79,3119,1096,0.00845724,partial,"AI draft (Claude), not yet checked by a person"
+Q10,explain,True,What are the steps of the BFS algorithm?,"Create a queue, mark the start node as visited and enqueue it. While the queue is not empty, dequeue a node and, for each neighbor that is not visited, mark it visited and enqueue it.",Algoritma_Analizi_18_11_25.pdf,18,True,"Your files describe BFS through its key ideas rather than as a formal numbered algorithm:
+
+- It explores **layer by layer**.
+- It uses a **queue**.
+- It visits **all neighbors first**, then moves to the next level [5].
+
+Example: for the graph A → B, A → C; B → D; C → E, BFS from A gives **A → B → C → D → E**, like expanding outward in circles [4].",Algoritma_Analizi_18_11_25.pdf p15; Algoritma_Analizi_18_11_25.pdf p17,False,,22.1,2964,1224,0.00875952,partial,"AI draft (Claude), not yet checked by a person"
+Q11,explain,True,Why is BFS good for finding shortest paths in unweighted graphs?,"Because BFS explores layer by layer: it visits all neighbors first and then moves to the next level, so it finds shortest paths in unweighted graphs, while DFS does not guarantee them.",Algoritma_Analizi_18_11_25.pdf,15 20,True,"BFS is good for shortest paths in unweighted graphs because it explores **layer by layer**: it visits all neighbors first, then moves to the next level [2]. This means the first time BFS reaches a node, it has used the fewest possible edges, so the path found is the shortest in an unweighted graph [2][3]. Using a queue helps keep this level-order exploration in order [2].",Algoritma_Analizi_18_11_25.pdf p15; Algoritma_Analizi_18_11_25.pdf p23,True,,8.2,3084,433,0.00578556,y,"AI draft (Claude), not yet checked by a person"
+Q12,multi,True,Compare the time and space complexity of DFS and BFS.,Both take O(V + E) time with an adjacency list and O(V²) with an adjacency matrix. Both use O(V) space: DFS for the recursion stack and BFS for the queue.,Algoritma_Analizi_18_11_25.pdf,14 19,True,"Both DFS and BFS have the same time complexity:
+
+- Adjacency List: O(V + E)  
+- Adjacency Matrix: O(V²) [1][2]
+
+For space complexity:
+
+- DFS uses O(V) space for the recursion stack [1]  
+- BFS uses O(V) space for the queue [2]
+
+BFS generally needs more memory than DFS because it stores an entire level of nodes in the queue, while DFS only keeps the current path in the stack [3].",Algoritma_Analizi_18_11_25.pdf p14; Algoritma_Analizi_18_11_25.pdf p19; Algoritma_Analizi_18_11_25.pdf p20,True,,7.32,3079,248,0.005046360000000001,y,"AI draft (Claude), not yet checked by a person"
+Q13,multi,True,Give some applications of DFS and some applications of BFS.,"DFS: detecting cycles, topological sorting, solving mazes, connected components, tree traversals. BFS: shortest path in unweighted graphs, social network suggestions, GPS and map routing, web crawlers, broadcasting in networks.",Algoritma_Analizi_18_11_25.pdf,21 22,True,"From your slides, the applications are:
+
+**DFS**
+- Pathfinding in mazes and detecting cycles [2]
+- Good for exploring structure in general [1]
+
+**BFS**
+- Finding shortest paths [2][1]
+- Modeling spreading processes [2]",Algoritma_Analizi_18_11_25.pdf p20; Algoritma_Analizi_18_11_25.pdf p23,False,,10.01,3112,452,0.00589776,partial,"AI draft (Claude), not yet checked by a person"
+Q14,multi,True,"What are the two ways to represent a graph, and what is the space complexity of each?","An adjacency matrix, which uses O(V²) space and is good for dense graphs, and an adjacency list, which uses O(V + E) space and is good for sparse graphs.",Algoritma_Analizi_18_11_25.pdf,7 9 10,True,"The two common ways to represent a graph are:
+
+- **Adjacency Matrix**: an N×N matrix where 1 means an edge exists and 0 means no edge. It gives fast lookups but uses more memory [2]. Its space complexity is **O(V²)** [1].
+- **Adjacency List**: each node stores a list of its neighbors. It saves memory and is good for sparse graphs [2]. Its space complexity is **O(V + E)** [3].
+
+So in short: matrix = O(V²), list = O(V + E).",Algoritma_Analizi_18_11_25.pdf p7; Algoritma_Analizi_18_11_25.pdf p9; Algoritma_Analizi_18_11_25.pdf p10,True,,5.71,3068,308,0.00526944,y,"AI draft (Claude), not yet checked by a person"
+Q15,unanswerable,False,How does Dijkstra's algorithm find shortest paths in a weighted graph?,,Algoritma_Analizi_18_11_25.pdf,,False,"Your course slides don’t cover Dijkstra’s algorithm — they only mention BFS for shortest paths in **unweighted** graphs [1][2]. So here is a general explanation of Dijkstra:
+
+- Dijkstra works on weighted graphs with **non-negative edge weights**.
+- It starts with the source node at distance 0 and all other nodes at distance ∞.
+- It keeps unvisited nodes in a **priority queue**, always processing the node with the smallest current distance.
+- When a node is processed, it relaxes its neighbors: if `dist[u] + weight(u,v) < dist[v]`, then `dist[v]` is updated.
+- Because edge weights are non-negative, once a node is selected from the priority queue, its shortest distance is final.
+- This repeats until all reachable nodes are processed.
+
+Typical complexity is **O((V + E) log V)** with a binary heap.",Algoritma_Analizi_18_11_25.pdf p22; Algoritma_Analizi_18_11_25.pdf p23,,True,20.94,3075,891,0.0075873600000000005,,
+Q16,unanswerable,False,"What is a minimum spanning tree, and how does Kruskal's algorithm build one?",,Algoritma_Analizi_18_11_25.pdf,,False,"A minimum spanning tree (MST) is the subset of edges of a connected, weighted, undirected graph that connects all vertices together with the minimum possible total edge weight, without forming any cycles. In other words, it's a tree that spans (covers) every vertex while keeping the sum of edge costs as low as possible.
+
+Kruskal's algorithm builds an MST greedily:
+1. Sort all edges by weight, from smallest to largest.
+2. Start with an empty tree (no edges).
+3. Go through the sorted edges one by one. Add an edge to the tree only if it does not create a cycle (i.e., it connects two vertices that are not already in the same connected component).
+4. Use a disjoint-set (union-find) data structure to efficiently check whether adding an edge would create a cycle.
+5. Stop when you have exactly (V - 1) edges, where V is the number of vertices.
+
+Since the algorithm never adds an edge that creates a cycle, the result is always a tree; because it processes edges in increasing weight order, the resulting tree has minimum total weight.
+
+Your uploaded slides focus on other graph topics—DFS, BFS, graph representations, data structures, and searching—so they don't include minimum spanning trees or Kruskal's algorithm. If you'd like, I can explain DFS, BFS, or how graphs are represented from your files.",,,True,12.29,2955,539,0.006035040000000001,,
+Q17,unanswerable,False,How can you check whether a graph is bipartite?,,Algoritma_Analizi_18_11_25.pdf,,False,"Your files don’t cover bipartite graphs specifically, so here is the standard method from general graph theory:
+
+A graph is bipartite if you can split its vertices into two groups so that every edge connects a vertex in one group to a vertex in the other group.
+
+The usual way to check this is with BFS or DFS and **2-coloring**:
+
+- Assign one color to the starting vertex, and give all its neighbors the opposite color.
+- Continue through the graph. If you ever find an edge connecting two vertices that already have the same color, the graph is **not bipartite**.
+- If the whole graph can be colored with exactly two colors this way, it **is bipartite**.
+
+This works in O(V + E) time for an undirected graph. Note that any graph containing an odd-length cycle cannot be bipartite.",,,True,8.85,3105,379,0.005599440000000001,,
+Q18,fact,True,What is the worst-case time complexity of Linear Search?,"O(n), because it may have to check all n elements. (Average case is also O(n).)",Algoritma_Analizi_04_11_25.pdf,14 17,True,"The worst-case time complexity of Linear Search is **O(n)** because, in the worst case, it may need to check all **n** elements in the list [1]. This is also shown in the comparison table, where Linear Search has **O(n)** worst-case complexity [5].",Algoritma_Analizi_04_11_25.pdf p14; Algoritma_Analizi_04_11_25.pdf p17,True,,5.87,3262,246,0.00528,y,"AI draft (Claude), not yet checked by a person"
+Q19,fact,True,"What is the best case for Linear Search, and what is its complexity?","The target is in the first position, so the best case is O(1).",Algoritma_Analizi_04_11_25.pdf,14 17,True,"The best case for Linear Search happens when the target is found in the very first position, and its complexity is **O(1)** [1][4].",Algoritma_Analizi_04_11_25.pdf p14; Algoritma_Analizi_04_11_25.pdf p17,True,,3.38,3342,130,0.004926240000000001,y,"AI draft (Claude), not yet checked by a person"
+Q20,fact,True,What condition must a list meet before Binary Search can be used on it?,The list must be sorted.,Algoritma_Analizi_04_11_25.pdf,12 15 17,True,The list must be **sorted** before Binary Search can be used on it [1][3]. Binary Search works only on sorted lists.,Algoritma_Analizi_04_11_25.pdf p15; Algoritma_Analizi_04_11_25.pdf p17,True,,3.27,3348,103,0.004827240000000001,y,"AI draft (Claude), not yet checked by a person"
+Q21,fact,True,"About how many comparisons does Binary Search need to search a list of 1,000,000 numbers?","About 20, because 2^20 is about 1,000,000. Linear Search may need 1,000,000 checks in the worst case.",Algoritma_Analizi_04_11_25.pdf,18,True,"About **20 comparisons**. With Binary Search on a list of 1,000,000 numbers, you only need about 20 comparisons because \(2^{20} \approx 1{,}000{,}000\) [1].",Algoritma_Analizi_04_11_25.pdf p18,True,,3.45,3335,146,0.00498036,y,"AI draft (Claude), not yet checked by a person"
+Q22,fact,True,"What average time does Hash Search achieve, and what does it use?","O(1) average time, using a hash table.",Algoritma_Analizi_04_11_25.pdf,20,True,"Hash Search achieves **O(1) average time** [1]. It uses a **hash table** [1], which uses a **hash function** to find values quickly [2].",Algoritma_Analizi_04_11_25.pdf p20; Algoritma_Analizi_11_11_25.pdf p16,True,,5.89,3331,258,0.0054186,y,"AI draft (Claude), not yet checked by a person"
+Q23,fact,True,"For the nested loop 'for i in range(n): for j in range(i)', what is T(n)?","1 + 2 + ... + (n-1) = n(n-1)/2, so T(n) = (n^2 - n)/2.",Algoritma_Analizi_04_11_25.pdf,5,True,"For `for i in range(n): for j in range(i)`, the inner loop runs `i` times, so the total number of iterations is:
+
+0 + 1 + 2 + … + (n-1) = n(n-1)/2
+
+Therefore, T(n) = n(n-1)/2 = (n² − n)/2 [2].",Algoritma_Analizi_04_11_25.pdf p5,True,,12.55,3327,665,0.007025040000000001,y,"AI draft (Claude), not yet checked by a person"
+Q24,fact,True,What are the two main questions in any search?,"Is the element in the list? And if yes, where is it?",Algoritma_Analizi_04_11_25.pdf,11,True,"The two main questions to consider in any search are:
+
+- **Is the data sorted?**
+- **How many searches will be performed?**
+
+These two factors help you decide whether to use Linear Search or Binary Search [2].",Algoritma_Analizi_04_11_25.pdf p21,False,,4.2,3203,180,0.004940760000000001,n,"AI draft (Claude), not yet checked by a person"
+Q25,explain,True,How does Linear Search work?,"It checks every element of the list one by one until it finds the target or reaches the end. It returns the target's position if found, otherwise 'not found'. Easy to write but slow for large lists.",Algoritma_Analizi_04_11_25.pdf,13,True,"Linear Search checks every element in the list one by one, from the first to the last, until it finds the target value or reaches the end of the list [1]. If the target is found, it returns its position; if not, it returns “not found” [1].
+
+For example, to find 7 in `[3, 5, 7, 9, 11]`, it checks 3, then 5, then 7, and stops because 7 matches [1].
+
+In terms of complexity, Linear Search takes **O(n)** time in the worst and average cases because it may need to check all n elements. The best case is **O(1)**, which happens when the target is in the first position [2].",Algoritma_Analizi_04_11_25.pdf p13; Algoritma_Analizi_04_11_25.pdf p14,True,,6.63,3399,379,0.0059875200000000005,y,"AI draft (Claude), not yet checked by a person"
+Q26,explain,True,"Explain how Binary Search finds 23 in the list [10, 12, 15, 20, 23, 25, 30, 35].","It checks the middle element 20; since 23 > 20 it searches the right half. The new middle is 25; since 23 < 25 it searches the left half. The middle is now 23, so it is found. Each step halves the search interval.",Algoritma_Analizi_04_11_25.pdf,15,True,"Binary Search works on a **sorted** list by repeatedly dividing the search interval in half [1].
+
+For the list `[10, 12, 15, 20, 23, 25, 30, 35]`, searching for `23`:
+
+1. Check the middle element → `20`. Since `23 > 20`, search the **right half** [1].
+2. Now the middle is `25`. Since `23 < 25`, search the **left half** [1].
+3. The middle is `23` → found it [1].
+
+So Binary Search narrows the range with each comparison instead of checking every element.",Algoritma_Analizi_04_11_25.pdf p15,True,,6.26,3434,313,0.005772360000000001,y,"AI draft (Claude), not yet checked by a person"
+Q27,explain,True,What is the difference between T(n) and O(n)?,"T(n) is the exact running time or exact number of steps for input size n (for example n^2 + 3n + 5). O(n) describes the growth rate, an approximation (for example O(n^2)).",Algoritma_Analizi_04_11_25.pdf,5 6,True,"T(n) is the **exact running time**: the precise number of steps or operations an algorithm takes for input size n. For example, a loop that runs n times has T(n) = n [1].
+
+O(n) describes the **growth rate** as an approximation, ignoring constants and lower-order terms. For instance, T(n) = n² + 3n + 5 is O(n²) [2].",Algoritma_Analizi_04_11_25.pdf p5; Algoritma_Analizi_04_11_25.pdf p6,True,,15.51,3310,905,0.007953,y,"AI draft (Claude), not yet checked by a person"
+Q28,explain,True,How does the recursive version of Binary Search compare to the iterative one?,It calls the same function on smaller halves of the list. It is easier to understand conceptually but uses more memory because of the recursive calls on the call stack. Time stays O(log n); space complexity increases slightly.,Algoritma_Analizi_04_11_25.pdf,19,True,"The recursive version uses the same divide-in-half idea as the iterative one, but instead of a `while` loop it calls itself on smaller sublists [3]. Your slides point out that it is easier to understand conceptually, but it uses more memory because of the recursive calls. The time complexity remains O(log n), while the space complexity increases slightly due to the call stack [1].
+
+The iterative version performs the same O(log n) search using a loop, so it avoids that extra call-stack memory usage [1][3].",Algoritma_Analizi_04_11_25.pdf p16; Algoritma_Analizi_04_11_25.pdf p19,True,,29.27,3398,1396,0.01001352,y,"AI draft (Claude), not yet checked by a person"
+Q29,multi,True,"Compare Linear Search and Binary Search: which lists each works on and their best, average and worst-case time.","Linear Search works on sorted or unsorted lists: best O(1), average O(n), worst O(n). Binary Search works only on sorted lists: best O(1), average O(log n), worst O(log n), because it halves the search range each step.",Algoritma_Analizi_04_11_25.pdf,12 15 17,True,"Linear Search works on both unsorted and sorted lists [1]. In the best case, the target is found at the first position, so it takes O(1); in the average and worst cases it may need to check all n elements, so it takes O(n) [1][5].
+
+Binary Search only works on sorted lists [1][3]. Its best case is O(1), and its average and worst cases are both O(log n) because it repeatedly divides the search interval in half [1][3].
+
+So in short:
+
+- Linear Search: unsorted or sorted — O(1) best, O(n) average, O(n) worst [1]
+- Binary Search: sorted only — O(1) best, O(log n) average, O(log n) worst [1]",Algoritma_Analizi_04_11_25.pdf p17; Algoritma_Analizi_04_11_25.pdf p14; Algoritma_Analizi_04_11_25.pdf p15,True,,14.64,3343,856,0.00780252,y,"AI draft (Claude), not yet checked by a person"
+Q30,multi,True,"When is Linear Search good enough, and when is it better to sort the data and use Binary Search?","If the data is unsorted and you only search once, Linear Search is fine. If you will search many times, sort first and then use Binary Search, which only works on sorted lists and saves time in the long run.",Algoritma_Analizi_04_11_25.pdf,12 21,True,"Linear Search is good enough when the data is unsorted and you only need to search once. In that case, sorting the data first would be extra work for no benefit [1].
+
+It’s better to sort the data and use Binary Search when you need to perform many searches. Sorting once and then using Binary Search repeatedly saves time in the long run [1]. This is because Binary Search is much faster: O(log n) compared to Linear Search’s O(n) [3].",Algoritma_Analizi_04_11_25.pdf p21; Algoritma_Analizi_04_11_25.pdf p22,True,,11.48,3417,564,0.006743880000000001,y,"AI draft (Claude), not yet checked by a person"
+Q31,unanswerable,False,"How does Interpolation Search work, and what is its average time complexity?",,Algoritma_Analizi_04_11_25.pdf,,False,"Your slides cover Linear Search and Binary Search, plus a brief mention of other methods like Hash Search and Tree Search, but they don’t explain Interpolation Search [3]. Here is how it works from general algorithm knowledge:
+
+Interpolation Search is a searching method for **sorted arrays** where the values are **uniformly distributed**. Instead of always checking the middle element like Binary Search, it guesses where the target probably is, based on the values at the ends of the current range.
+
+It estimates a position using a formula similar to linear interpolation:
+
+pos = low + ((target − arr[low]) × (high − low)) / (arr[high] − arr[low])
+
+Then it compares the target with arr[pos]:
+- If equal, the search is done.
+- If the target is smaller, it continues searching the left part.
+- If the target is larger, it continues searching the right part.
+
+**Average time complexity:**  
+For uniformly distributed data, Interpolation Search has an average time complexity of **O(log log n)**, which is faster than Binary Search’s O(log n).
+
+**Worst-case time complexity:**  
+If the data is not uniformly distributed, the guess can be poor and the search may degrade to **O(n)**.",Algoritma_Analizi_04_11_25.pdf p20,,True,14.19,3254,588,0.00662376,,
+Q32,unanswerable,False,"What is Jump Search, and what is the best block size to use?",,Algoritma_Analizi_04_11_25.pdf,,False,"Jump Search is a searching algorithm for sorted arrays. It works by jumping ahead by a fixed block size, checking the element at that position, and when the target is smaller than the current block's last element, it does a linear search backward within that block. The best block size is **√n** (square root of the number of elements), because it balances the number of jumps and the linear search within a block, giving a time complexity of **O(√n)**.
+
+Your course files don't cover Jump Search — they mention Hash Search and tree-based searches like BST, DFS, and BFS, but not this algorithm — so the above is general knowledge beyond your slides.",,,True,14.14,3374,624,0.0069247200000000005,,
+Q33,unanswerable,False,How does Exponential Search find the range in which to run Binary Search?,,Algoritma_Analizi_04_11_25.pdf,,False,"Your slides don’t cover Exponential Search, so here’s how it works in general.
+
+Exponential Search finds the range for Binary Search by **doubling an index** until the value at that index is greater than or equal to the target, or the end of the array is reached.
+
+Basic idea:
+1. Start with `bound = 1`.
+2. While `bound < n` and `array[bound] < target`, double `bound`: `bound = bound * 2`.
+3. Once the loop stops, the target must lie between `bound / 2` and `bound` (or the end of the array).
+4. Run Binary Search on that subarray: `[bound / 2, min(bound, n - 1)]`.
+
+This works because the array is sorted, so once the value at `bound` is at least the target, the target can only be in the previous range. The doubling step finds an upper bound quickly — in `O(log i)` time, where `i` is the position of the target.",,,True,13.28,3432,556,0.006732,,
+Q34,unanswerable,False,How does a hash table handle collisions when two keys hash to the same position?,,Algoritma_Analizi_04_11_25.pdf,,False,"Your files describe hash tables only as key–value structures with average O(1) lookup [1], but they do not explain collision handling.
+
+In general, when two keys hash to the same position, a hash table usually uses one of these strategies:
+
+- **Chaining**: each bucket holds a list of all key–value pairs that hashed there, so collisions are stored together in the same bucket.
+- **Open addressing**: the table looks for the next free slot using a probing sequence, such as linear probing, quadratic probing, or double hashing.
+
+This is standard knowledge outside your slides, so if your course expects a specific method, it would be best to check with your instructor or textbook.",Algoritma_Analizi_11_11_25.pdf p16,,True,6.93,3149,239,0.00510312,,
+Q35,fact,True,What rule does a stack follow?,"LIFO: Last In, First Out.",Algoritma_Analizi_11_11_25.pdf,10 12,True,"A stack follows the **LIFO (Last In, First Out)** rule [5].",Algoritma_Analizi_11_11_25.pdf p10,True,,2.88,3156,69,0.00443916,y,"AI draft (Claude), not yet checked by a person"
+Q36,fact,True,What rule does a queue follow?,"FIFO: First In, First Out.",Algoritma_Analizi_11_11_25.pdf,11 12,True,"A queue follows the **FIFO (First In, First Out)** rule: the first item added is the first one removed [3].",Algoritma_Analizi_11_11_25.pdf p11,True,,3.22,3183,110,0.00463716,y,"AI draft (Claude), not yet checked by a person"
+Q37,fact,True,What is the time to access an array element by its index?,"O(1), direct access by index.",Algoritma_Analizi_11_11_25.pdf,8 17,True,"Accessing an array element by its index takes **O(1)** time — constant time, regardless of the array size [5].",Algoritma_Analizi_11_11_25.pdf p17,True,,3.91,3407,103,0.00490512,y,"AI draft (Claude), not yet checked by a person"
+Q38,fact,True,"In a binary tree, at most how many children can each node have?",Two.,Algoritma_Analizi_11_11_25.pdf,13,True,Each node in a binary tree can have at most **two children** [1].,Algoritma_Analizi_11_11_25.pdf p13,True,,2.68,3121,79,0.00443256,y,"AI draft (Claude), not yet checked by a person"
+Q39,fact,True,What are the main operations of a stack?,"Push (add an item), Pop (remove the top item) and Peek (see the top item).",Algoritma_Analizi_11_11_25.pdf,10,True,"The main operations of a stack are:
+
+- **Push**: add an item
+- **Pop**: remove the top item
+- **Peek**: see the top item
+
+A stack follows the **LIFO (Last In, First Out)** rule [5].",Algoritma_Analizi_11_11_25.pdf p10,True,,5.74,3153,168,0.00482724,y,"AI draft (Claude), not yet checked by a person"
+Q40,fact,True,Which data structures does the lecture classify as non-linear?,Trees and graphs.,Algoritma_Analizi_11_11_25.pdf,7,True,Your lecture classifies **Trees** and **Graphs** as non-linear data structures [2].,Algoritma_Analizi_11_11_25.pdf p7,True,,3.0,3009,81,0.00429264,y,"AI draft (Claude), not yet checked by a person"
+Q41,explain,True,Why does the choice of data structure matter?,"It affects time complexity (how fast the algorithm runs) and space complexity (how much memory it uses). The wrong choice can make a fast algorithm slow; efficient structures make searching, sorting and updating faster.",Algoritma_Analizi_11_11_25.pdf,6,True,"The choice of data structure matters because it directly affects how fast your algorithm runs and how much memory it uses [1]. A poor choice can turn a fast algorithm into a slow one, while an efficient data structure makes operations like searching, sorting, and updating much faster [1].",Algoritma_Analizi_11_11_25.pdf p6,True,,3.62,3070,154,0.00466224,y,"AI draft (Claude), not yet checked by a person"
+Q42,explain,True,Why are insertion and deletion O(n) in an array?,"Elements are stored in continuous memory with a fixed size, so inserting or deleting requires shifting the other elements.",Algoritma_Analizi_11_11_25.pdf,8,True,"In an array, elements are stored in continuous memory, so inserting or deleting an element requires shifting the other elements to keep the data contiguous. If you insert at the beginning or middle, all later elements move to make room; if you delete, all later elements shift to fill the gap. In the worst case, that means moving up to n elements, which is why insertion and deletion are O(n). [2]",Algoritma_Analizi_11_11_25.pdf p8,True,,12.27,3187,578,0.00649572,y,"AI draft (Claude), not yet checked by a person"
+Q43,explain,True,"How is a linked list organised, and what is it best used for?","It is a series of nodes, each holding data and a pointer to the next node; memory doesn't need to be continuous. Insertion and deletion are easy (O(1)) but access is slow (O(n), traverse one by one). Best for dynamic data with frequent insertions and deletions.",Algoritma_Analizi_11_11_25.pdf,9,True,"A linked list is organised as a series of nodes, where each node holds **data** and a **pointer to the next node**. The memory does not need to be continuous, and you can insert or delete items easily in **O(1)** time. However, access is slow because you must traverse the list one node at a time, giving **O(n)** access. [1]
+
+It is best suited for **dynamic data** and cases with **frequent insertions/deletions**, or when you mainly need **sequential access** rather than random access. [1][5]",Algoritma_Analizi_11_11_25.pdf p9; Algoritma_Analizi_11_11_25.pdf p18,True,,7.26,3160,390,0.0057156,y,"AI draft (Claude), not yet checked by a person"
+Q44,explain,True,"What property defines a Binary Search Tree, and how fast are its operations?","Left child < parent node < right child. Searching, inserting and deleting take O(log n) if the tree is balanced, faster than arrays or linked lists for sorted data.",Algoritma_Analizi_11_11_25.pdf,14,False,"Your files mention Binary Search Trees only as an example of a tree search algorithm, but they don't include the BST definition or its operation speeds [4]. From general knowledge: a Binary Search Tree has the property that for every node, all keys in its left subtree are smaller than the node's key, and all keys in its right subtree are larger. Search, insert, and delete average O(log n) time when the tree is balanced, but can degrade to O(n) in the worst case if the tree becomes skewed.",Algoritma_Analizi_04_11_25.pdf p20,,,13.27,3430,569,0.00678084,partial,"AI draft (Claude), not yet checked by a person"
+Q45,multi,True,"Compare a stack and a queue: their rule, how items are added and removed, and an example use of each.","Stack: LIFO, push to add, pop to remove, used for undo/redo, function calls, the browser back button. Queue: FIFO, enqueue to add, dequeue to remove, used for task scheduling, printing jobs, CPU process management.",Algoritma_Analizi_11_11_25.pdf,10 11 12,True,"A stack and a queue differ mainly in the order items come out:
+
+- **Stack**: follows **LIFO** (Last In, First Out). Add an item with **Push**, remove with **Pop**. Example use: **Undo feature** [4].
+- **Queue**: follows **FIFO** (First In, First Out). Add an item with **Enqueue**, remove with **Dequeue**. Example use: **Task scheduling** [4].",Algoritma_Analizi_11_11_25.pdf p12,True,,5.91,3144,236,0.00508464,y,"AI draft (Claude), not yet checked by a person"
+Q46,multi,True,"Compare arrays and linked lists for access, insertion and deletion time.","Array: access O(1), insertion O(n), deletion O(n) because elements must be shifted. Linked list: access O(n) because it is traversed one by one, insertion O(1), deletion O(1).",Algoritma_Analizi_11_11_25.pdf,8 9 17,True,"Arrays vs linked lists, based on your slides:
+
+- **Arrays**: access is **O(1)** (random access), but insertion and deletion are **O(n)** because elements may need to be shifted [1].
+- **Linked lists**: access is **O(n)** because you must traverse nodes one by one, but insertion and deletion are **O(1)** [1][4].
+- Linked lists are best for **dynamic data with frequent insertions/deletions** [4].",Algoritma_Analizi_11_11_25.pdf p17; Algoritma_Analizi_11_11_25.pdf p9,True,,24.94,3195,1500,0.010157400000000002,y,"AI draft (Claude), not yet checked by a person"
+Q47,multi,True,"Which data structure should you choose for fast lookup, for ordered data, and for sequential access, and what lookup time does a hash table give?",Fast lookup: hash table (average O(1) using a hash function). Ordered data: tree. Sequential access: linked list.,Algoritma_Analizi_11_11_25.pdf,16 18,True,"For fast lookup, choose a **Hash Table**; for ordered data, choose a **Tree**; and for sequential access, choose a **Linked List** [1]. A hash table gives **average lookup time of O(1)** [2].",Algoritma_Analizi_11_11_25.pdf p18; Algoritma_Analizi_11_11_25.pdf p16,True,,3.31,3141,185,0.0048787200000000005,y,"AI draft (Claude), not yet checked by a person"
+Q48,unanswerable,False,"What is a priority queue, and how is it usually implemented?",,Algoritma_Analizi_11_11_25.pdf,,False,"Your course files don’t cover priority queues specifically; they cover the standard queue, which follows FIFO [2][4].
+
+That said, a priority queue is an abstract data type where each element has an associated priority, and the element with the highest priority is removed first—unlike a normal queue, where the first element added is removed first. It is typically implemented using a **binary heap**, which gives O(log n) insertion and removal of the highest-priority element. Other possible implementations include sorted arrays/lists or balanced binary search trees, but heaps are the most common because of their efficiency.
+
+If you’d like, I can also help you with the stacks, queues, trees, and hash tables that are actually in your slides.",Algoritma_Analizi_11_11_25.pdf p11; Algoritma_Analizi_11_11_25.pdf p12,,True,12.63,3174,548,0.00635976,,
+Q49,unanswerable,False,How does an AVL tree keep itself balanced after an insertion?,,Algoritma_Analizi_11_11_25.pdf,,False,"Your slides cover trees and binary search trees at a high level, but they do not go into AVL trees specifically, so this explanation comes from general algorithm knowledge.
+
+An AVL tree keeps itself balanced after an insertion by following these steps:
+
+1. **Insert normally** using standard Binary Search Tree insertion.
+2. **Update heights** of all nodes along the path from the inserted node up to the root.
+3. **Check the balance factor** of each affected node:  
+   balance factor = height(left subtree) − height(right subtree).  
+   A node is unbalanced if its balance factor is < −1 or > +1.
+4. **Apply rotations** at the first unbalanced node found while moving upward:
+   - **Left-Left (LL)** case → single right rotation
+   - **Right-Right (RR)** case → single left rotation
+   - **Left-Right (LR)** case → left rotation then right rotation
+   - **Right-Left (RL)** case → right rotation then left rotation
+5. After rotating, update heights again for the nodes involved.
+
+This keeps every node's balance factor within −1, 0, or +1, so the tree height stays O(log n).",,,True,13.49,3132,563,0.006363719999999999,,
+Q50,unanswerable,False,"What is a binary heap, and what is the time complexity of inserting into one?",,Algoritma_Analizi_11_11_25.pdf,,False,"Your files don't cover binary heaps directly — they focus on arrays, linked lists, stacks, queues, trees, BSTs, graphs, and hash tables [4].
+
+From general knowledge:
+
+A **binary heap** is a complete binary tree that satisfies the heap property:
+- **Min-heap**: every parent node is ≤ its children, so the smallest element is at the root.
+- **Max-heap**: every parent node is ≥ its children, so the largest element is at the root.
+
+It is usually stored in an array, where for a node at index `i`:
+- left child is at `2i + 1`
+- right child is at `2i + 2`
+- parent is at `(i - 1) // 2`
+
+**Insertion time complexity** is **O(log n)**, because you add the new element at the end and then ""bubble up"" (swap with its parent) along the height of the tree, which is logarithmic in the number of nodes.",Algoritma_Analizi_11_11_25.pdf p19,,True,8.92,3238,438,0.006008639999999999,,
