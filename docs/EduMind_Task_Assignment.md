@@ -2,6 +2,11 @@
 
 **Draft 0.2 · 26 October 2026 · Owner: Laith Aldarawsheh**
 
+> **Status check, 8 December 2026** (checked against `dev` and every team branch on GitHub):
+> ✅ done · 🟡 partly done or not merged into `dev` yet · ⏳ not done.
+> Sprints 1 and 2 are finished for everyone. Each person's open work is listed under "Still to finish".
+> The AI model is moving from Claude to DeepSeek (Laith's branch `laith-deepseek`, not merged yet).
+
 The work is split into **4 sprints of 2 weeks**. Each person has their own section below with their tasks for each sprint. The prompt, checks and Git commands for every task are in [`EduMind_Task_Plan.md`](EduMind_Task_Plan.md): find your task by its number (for example **T-09**).
 
 ---
@@ -60,9 +65,11 @@ The work is split into **4 sprints of 2 weeks**. Each person has their own secti
 
 | Task | Title | Wait for |
 | --- | --- | --- |
-| T-39 | Grade the answers for **file B** | Laith runs the evaluation |
-| T-42 | Write your report chapter (PDF reading, chunking and embeddings) | Laith's T-41 |
-| T-45 | Demo script and rehearsal: present your part | Laith's T-44 |
+| T-39 | Grade the answers for **file B** ⏳ waiting for Laith's evaluation run | Laith runs the evaluation |
+| T-42 | Write your report chapter (PDF reading, chunking and embeddings) ⏳ waiting for T-41 | Laith's T-41 |
+| T-45 | Demo script and rehearsal: present your part ⏳ waiting for T-44 | Laith's T-44 |
+
+**Still to finish (Hamza):** T-37 (17 questions for PDF B, and share the PDF), T-32, T-33 merge, then T-39, T-42, T-45.
 
 ---
 
@@ -99,11 +106,13 @@ The work is split into **4 sprints of 2 weeks**. Each person has their own secti
 
 | Task | Title | Wait for |
 | --- | --- | --- |
-| T-39 | Grade the answers for **file A** | Laith runs the evaluation |
-| T-40 | Results tables and chart | T-39 |
-| T-43 | Screenshots and diagrams | T-35 |
-| T-42 | Write your report chapter (database and accounts) | Laith's T-41 |
-| T-45 | Demo script and rehearsal: present your part | Laith's T-44 |
+| T-39 | Grade the answers for **file A** ⏳ waiting for Laith's evaluation run | Laith runs the evaluation |
+| T-40 | Results tables and chart 🟡 script and 4 tests on branch `tamer`; run it on the graded files after T-39 | T-39 |
+| T-43 | Screenshots and diagrams ✅ done on branch `tamer` (8 screenshots, RAG flow, architecture, database diagram) | T-35 |
+| T-42 | Write your report chapter (database and accounts) ⏳ waiting for T-41 | Laith's T-41 |
+| T-45 | Demo script and rehearsal: present your part ⏳ waiting for T-44 | Laith's T-44 |
+
+**Still to finish (Tamer):** open the Pull Request(s) for T-37, T-40 and T-43; add Hamza's and Laith's questions to T-37; T-39 grading; run T-40 on the real results; T-42, T-45.
 
 ---
 
@@ -137,7 +146,7 @@ The work is split into **4 sprints of 2 weeks**. Each person has their own secti
 | Task | Title | Wait for |
 | --- | --- | --- |
 | T-27 | Summarizer ✅ done (MVP, built by Laith on dev) | T-12, Tamer's T-16 |
-| T-31 | Follow-up questions and answer language ⚠️ Hamza's T-33 waits for this | T-23, T-25 |
+| T-31 | Follow-up questions and answer language ⚠️ Hamza's T-33 waits for this ✅ done on dev (chat history is passed to the answerer; answers use the question's language) | T-23, T-25 |
 | T-28 | Quiz generator and grading ✅ done (MVP, built by Laith on dev) | T-12, Tamer's T-16 |
 | T-30 | Quiz screen ✅ done (MVP, built by Laith on dev) | T-25, T-28, Tamer's T-26 |
 | T-37 | Evaluation question set: questions for **PDF C** (Week 5, data structures) 🔶 Q35–Q50 drafted with AI, Laith to check against the PDF; all 50 merged on branch laith-t37 | — |

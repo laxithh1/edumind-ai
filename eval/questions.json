@@ -1,0 +1,190 @@
+[
+  {
+    "id": "Q01",
+    "question": "What does DFS stand for, and what data structure does it use?",
+    "expected_answer": "Depth-First Search. It uses a stack, either an explicit one or the call stack through recursion.",
+    "file": "Algoritma_Analizi_18_11_25.pdf",
+    "pages": [
+      11
+    ],
+    "type": "fact",
+    "answerable": true
+  },
+  {
+    "id": "Q02",
+    "question": "What data structure does BFS use?",
+    "expected_answer": "A queue.",
+    "file": "Algoritma_Analizi_18_11_25.pdf",
+    "pages": [
+      15
+    ],
+    "type": "fact",
+    "answerable": true
+  },
+  {
+    "id": "Q03",
+    "question": "What is the space complexity of an adjacency matrix?",
+    "expected_answer": "O(V²).",
+    "file": "Algoritma_Analizi_18_11_25.pdf",
+    "pages": [
+      9
+    ],
+    "type": "fact",
+    "answerable": true
+  },
+  {
+    "id": "Q04",
+    "question": "What examples of graphs are given in the lecture?",
+    "expected_answer": "Social networks, maps and navigation (road maps), and communication networks.",
+    "file": "Algoritma_Analizi_18_11_25.pdf",
+    "pages": [
+      5,
+      16
+    ],
+    "type": "fact",
+    "answerable": true
+  },
+  {
+    "id": "Q05",
+    "question": "What is the degree of a node?",
+    "expected_answer": "The number of edges connected to that node.",
+    "file": "Algoritma_Analizi_18_11_25.pdf",
+    "pages": [
+      6
+    ],
+    "type": "fact",
+    "answerable": true
+  },
+  {
+    "id": "Q06",
+    "question": "What is a cycle in a graph?",
+    "expected_answer": "A path that starts and ends at the same node.",
+    "file": "Algoritma_Analizi_18_11_25.pdf",
+    "pages": [
+      6
+    ],
+    "type": "fact",
+    "answerable": true
+  },
+  {
+    "id": "Q07",
+    "question": "In the BFS example graph (A→B, A→C, B→D, C→E), in what order does BFS starting from A visit the nodes?",
+    "expected_answer": "A, B, C, D, E.",
+    "file": "Algoritma_Analizi_18_11_25.pdf",
+    "pages": [
+      17
+    ],
+    "type": "fact",
+    "answerable": true
+  },
+  {
+    "id": "Q08",
+    "question": "How does DFS explore a graph?",
+    "expected_answer": "It goes as deep as possible along one path, backtracks when it gets stuck, and continues until all nodes are visited, like exploring a maze by always going forward until stuck.",
+    "file": "Algoritma_Analizi_18_11_25.pdf",
+    "pages": [
+      11,
+      12
+    ],
+    "type": "explain",
+    "answerable": true
+  },
+  {
+    "id": "Q09",
+    "question": "What is the difference between an adjacency matrix and an adjacency list?",
+    "expected_answer": "An adjacency matrix is an NxN matrix with 1 where an edge exists and 0 where it does not; it gives fast lookups but uses more memory. An adjacency list stores, for each node, a list of its neighbors; it saves memory and is good for sparse graphs.",
+    "file": "Algoritma_Analizi_18_11_25.pdf",
+    "pages": [
+      7
+    ],
+    "type": "explain",
+    "answerable": true
+  },
+  {
+    "id": "Q10",
+    "question": "What are the steps of the BFS algorithm?",
+    "expected_answer": "Create a queue, mark the start node as visited and enqueue it. While the queue is not empty, dequeue a node and, for each neighbor that is not visited, mark it visited and enqueue it.",
+    "file": "Algoritma_Analizi_18_11_25.pdf",
+    "pages": [
+      18
+    ],
+    "type": "explain",
+    "answerable": true
+  },
+  {
+    "id": "Q11",
+    "question": "Why is BFS good for finding shortest paths in unweighted graphs?",
+    "expected_answer": "Because BFS explores layer by layer: it visits all neighbors first and then moves to the next level, so it finds shortest paths in unweighted graphs, while DFS does not guarantee them.",
+    "file": "Algoritma_Analizi_18_11_25.pdf",
+    "pages": [
+      15,
+      20
+    ],
+    "type": "explain",
+    "answerable": true
+  },
+  {
+    "id": "Q12",
+    "question": "Compare the time and space complexity of DFS and BFS.",
+    "expected_answer": "Both take O(V + E) time with an adjacency list and O(V²) with an adjacency matrix. Both use O(V) space: DFS for the recursion stack and BFS for the queue.",
+    "file": "Algoritma_Analizi_18_11_25.pdf",
+    "pages": [
+      14,
+      19
+    ],
+    "type": "multi",
+    "answerable": true
+  },
+  {
+    "id": "Q13",
+    "question": "Give some applications of DFS and some applications of BFS.",
+    "expected_answer": "DFS: detecting cycles, topological sorting, solving mazes, connected components, tree traversals. BFS: shortest path in unweighted graphs, social network suggestions, GPS and map routing, web crawlers, broadcasting in networks.",
+    "file": "Algoritma_Analizi_18_11_25.pdf",
+    "pages": [
+      21,
+      22
+    ],
+    "type": "multi",
+    "answerable": true
+  },
+  {
+    "id": "Q14",
+    "question": "What are the two ways to represent a graph, and what is the space complexity of each?",
+    "expected_answer": "An adjacency matrix, which uses O(V²) space and is good for dense graphs, and an adjacency list, which uses O(V + E) space and is good for sparse graphs.",
+    "file": "Algoritma_Analizi_18_11_25.pdf",
+    "pages": [
+      7,
+      9,
+      10
+    ],
+    "type": "multi",
+    "answerable": true
+  },
+  {
+    "id": "Q15",
+    "question": "How does Dijkstra's algorithm find shortest paths in a weighted graph?",
+    "expected_answer": "",
+    "file": "Algoritma_Analizi_18_11_25.pdf",
+    "pages": [],
+    "type": "unanswerable",
+    "answerable": false
+  },
+  {
+    "id": "Q16",
+    "question": "What is a minimum spanning tree, and how does Kruskal's algorithm build one?",
+    "expected_answer": "",
+    "file": "Algoritma_Analizi_18_11_25.pdf",
+    "pages": [],
+    "type": "unanswerable",
+    "answerable": false
+  },
+  {
+    "id": "Q17",
+    "question": "How can you check whether a graph is bipartite?",
+    "expected_answer": "",
+    "file": "Algoritma_Analizi_18_11_25.pdf",
+    "pages": [],
+    "type": "unanswerable",
+    "answerable": false
+  }
+]
